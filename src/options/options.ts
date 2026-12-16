@@ -1,3 +1,8 @@
+import type { Marking } from "dovetail-designer/core";
+import { MARKINGS } from "dovetail-designer/core";
+
+const MARKING_NAMES = MARKINGS.join(", ");
+
 /** What the layout is written as: a PDF of letter pages, as the app prints it, or one SVG. */
 export type LayoutFormat = "pdf" | "svg";
 
@@ -5,6 +10,8 @@ export type LayoutFormat = "pdf" | "svg";
 export interface Options {
   readonly format: LayoutFormat | undefined;
   readonly saveDesign: boolean | undefined;
+  /** What the layout drawing marks on the boards. */
+  readonly marking: Marking | undefined;
   /** The folder to write the files in, as typed. */
   readonly folder: string | undefined;
 }
@@ -33,6 +40,7 @@ export const USAGE = [
   "  --svg             Write the layout as one SVG drawing.",
   "  --save-design     Also save the design file, which the Dovetail Designer can open.",
   "  --no-save-design  Don't save the design file.",
+  `  --marking <name>  Draw the layout with this marking: ${MARKING_NAMES}.`,
   "  --out <folder>    Write the files in this folder, instead of the one you ran it from.",
   "  --help            Show this.",
 ].join("\n");
@@ -49,17 +57,36 @@ const CLASHES: ReadonlyArray<readonly [string, string]> = [
   ["--save-design", "--no-save-design"],
 ];
 
+interface Valued {
+  readonly needs: string;
+  readonly given: (options: Options, value: string) => Options;
+}
+
+function marked(options: Options, value: string): Options {
+  const marking = MARKINGS.find((name) => name === value);
+  if (marking === undefined) {
+    throw new OptionsError(`--marking is one of ${MARKING_NAMES}, not ${value}.`);
+  }
+  return { ...options, marking };
+}
+
+const VALUED: ReadonlyMap<string, Valued> = new Map([
+  ["--out", { needs: "a folder", given: (options, folder) => ({ ...options, folder }) }],
+  ["--marking", { needs: "a marking", given: marked }],
+]);
+
 function read(args: ReadonlyArray<string>, options: Options): Options {
   const [arg, ...rest] = args;
   if (arg === undefined) {
     return options;
   }
-  if (arg === "--out") {
-    const [folder, ...after] = rest;
-    if (folder === undefined || folder.startsWith("--")) {
-      throw new OptionsError("--out needs a folder.");
+  const valued = VALUED.get(arg);
+  if (valued !== undefined) {
+    const [value, ...after] = rest;
+    if (value === undefined || value.startsWith("--")) {
+      throw new OptionsError(`${arg} needs ${valued.needs}.`);
     }
-    return read(after, { ...options, folder });
+    return read(after, valued.given(options, value));
   }
   const flag = FLAGS.get(arg);
   if (flag === undefined) {
@@ -70,7 +97,8 @@ function read(args: ReadonlyArray<string>, options: Options): Options {
 
 /**
  * Reads the command line's arguments. Throws an {@link OptionsError} for an unknown option, an
- * option given twice, options that ask for opposite things, or `--out` without a folder.
+ * option given twice, options that ask for opposite things, `--out` without a folder, or
+ * `--marking` without one of the markings.
  */
 export function readCommand(args: ReadonlyArray<string>): Command {
   if (args.includes("--help")) {
@@ -84,6 +112,11 @@ export function readCommand(args: ReadonlyArray<string>): Command {
   if (clash !== undefined) {
     throw new OptionsError(`${clash[0]} and ${clash[1]} can't both be given.`);
   }
-  const none: Options = { format: undefined, saveDesign: undefined, folder: undefined };
+  const none: Options = {
+    format: undefined,
+    saveDesign: undefined,
+    marking: undefined,
+    folder: undefined,
+  };
   return { kind: "design", options: read(args, none) };
 }

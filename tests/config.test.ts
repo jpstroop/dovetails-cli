@@ -9,8 +9,4 @@ describe("CLI_CONFIG", () => {
     expect(CLI_CONFIG.pointsPerMillimeter * 25.4).toBeCloseTo(72, 12);
     expect(CLI_CONFIG.pointsPerPixel * 96).toBe(72);
   });
-
-  it("draws the layout with its dimensions, as the app first shows it", () => {
-    expect(CLI_CONFIG.marking).toBe("dimensions");
-  });
 });

@@ -41,7 +41,7 @@ describe("run", () => {
   });
 
   it("walks through the wizard and writes the files where it was run", async () => {
-    const terminal = scriptedTerminal([...WIZARD, "", "y"]);
+    const terminal = scriptedTerminal([...WIZARD, "", "", "y"]);
     await expect(run({ args: [], terminal, folder: folder.path(), random: never })).resolves.toBe(
       EXIT.done,
     );
@@ -56,7 +56,7 @@ describe("run", () => {
   it("writes the files in the folder --out names, from where it was run", async () => {
     await mkdir(join(folder.path(), "layouts"));
     const terminal = scriptedTerminal(WIZARD);
-    const args = ["--out", "layouts", "--svg", "--no-save-design"];
+    const args = ["--out", "layouts", "--svg", "--marking", "ruler", "--no-save-design"];
     await expect(run({ args, terminal, folder: folder.path(), random: never })).resolves.toBe(
       EXIT.done,
     );
@@ -103,7 +103,7 @@ describe("run", () => {
       recursive: true,
     });
     const terminal = scriptedTerminal([...WIZARD, "y"]);
-    const args = ["--svg", "--no-save-design"];
+    const args = ["--svg", "--marking", "none", "--no-save-design"];
     await expect(run({ args, terminal, folder: folder.path(), random: never })).resolves.toBe(
       EXIT.failed,
     );
