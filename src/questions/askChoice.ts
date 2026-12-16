@@ -19,8 +19,9 @@ function picked<T extends Offered>(text: string, offered: ReadonlyArray<T>): T |
 }
 
 /**
- * Lists the answers, under `heading` when there is one, numbered from 1, and asks for one by its number or its label,
- * Enter taking the one `isChosen` picks, if any. Asks again until the answer is one of them.
+ * Lists the answers, under `heading` when there is one, numbered from 1, and asks for one by its
+ * number or its label, Enter taking the one `isChosen` picks, if any. Asks again until the answer
+ * is one of them.
  */
 export async function askChoice<T extends Offered>(
   terminal: Terminal,

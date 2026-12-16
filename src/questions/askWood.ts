@@ -20,8 +20,8 @@ function wood(typed: string): string | undefined {
 
 /**
  * Asks for a board's wood in `design`, by its name or its key in a design file, such as
- * `mahogany`, or as a `#rrggbb` color, Enter leaving the design as it is. A wood the app doesn't know is refused with the
- * app's message and asked again.
+ * `mahogany`, or as a `#rrggbb` color, Enter leaving the design as it is. A wood the app doesn't
+ * know is refused with the app's message and asked again.
  */
 export async function askWood(
   terminal: Terminal,

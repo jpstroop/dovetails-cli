@@ -3,7 +3,9 @@ import type { Terminal } from "../terminal/terminal.ts";
 const YES = new Set(["y", "yes"]);
 const NO = new Set(["n", "no"]);
 
-/** Asks a yes or no question, Enter taking `yes`, and asks again until the answer is one of them. */
+/**
+ * Asks a yes or no question, Enter taking `yes`, and asks again until the answer is one of them.
+ */
 export async function askYesNo(
   terminal: Terminal,
   question: string,
