@@ -1,4 +1,4 @@
-# Dovetails-CLI
+# <img src="logo/mark.svg" width="48" height="48" alt=""> Dovetails-CLI
 
 [![CI](https://github.com/jpstroop/dovetails-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/jpstroop/dovetails-cli/actions/workflows/ci.yml) [![License](https://img.shields.io/github/license/jpstroop/dovetails-cli)](LICENSE)
 
