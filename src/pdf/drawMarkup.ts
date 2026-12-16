@@ -1,4 +1,5 @@
 import type { Markup } from "dovetail-designer/core";
+import { decimal } from "./decimal.ts";
 import type { Paint } from "./paint.ts";
 import { INITIAL_PAINT } from "./paint.ts";
 import { cssLength } from "./paint.ts";
@@ -54,15 +55,14 @@ const PLACED: ReadonlyMap<string, ReadonlySet<string>> = new Map([
   ["text", new Set(["x", "y", "dy", "transform"])],
 ]);
 
-const NUMBER = /^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e-?\d+)?$/;
-
-const SIZE = /^(-?(?:\d+(?:\.\d*)?|\.\d+)(?:e-?\d+)?)(in|mm|pt|px)?$/;
+const UNITS: ReadonlyArray<string> = ["in", "mm", "pt", "px"];
 
 function read(value: string, what: string): number {
-  if (!NUMBER.test(value)) {
+  const number = decimal(value);
+  if (number === undefined) {
     throw new DrawingError(`Can't read ${what}.`);
   }
-  return Number(value);
+  return number;
 }
 
 function numeric(element: Markup, name: string): number {
@@ -249,11 +249,9 @@ function points(unit: string | undefined): number {
 
 function size(svg: Markup, name: "width" | "height"): number {
   const value = String(svg.attributes[name]);
-  const match = SIZE.exec(value);
-  if (match === null) {
-    throw new DrawingError(`Can't read ${name}="${value}" on <svg>.`);
-  }
-  return Number(match[1]) * points(match[2]);
+  const unit = UNITS.find((item) => value.endsWith(item));
+  const number = unit === undefined ? value : value.slice(0, -unit.length);
+  return read(number, `${name}="${value}" on <svg>`) * points(unit);
 }
 
 /** The size an `<svg>` is drawn at, in points, from its width and height. */

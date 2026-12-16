@@ -52,6 +52,10 @@ describe("extentOf", () => {
       /Can't read width="wide" on <svg>\./,
     );
     expect(() => extentOf(markup("svg", {}))).toThrow(/Can't read width="undefined" on <svg>\./);
+    expect(() => extentOf(svg([], { width: "in" }))).toThrow(/Can't read width="in" on <svg>\./);
+    expect(() => extentOf(svg([], { width: "2 in" }))).toThrow(
+      /Can't read width="2 in" on <svg>\./,
+    );
   });
 });
 

@@ -1,3 +1,4 @@
+import { decimal } from "./decimal.ts";
 import { StyleError } from "./printStyle.ts";
 
 /** How an element and what it holds are painted, worked out from the parent's paint. */
@@ -50,13 +51,12 @@ const WEIGHTS: ReadonlyMap<string, number> = new Map([
   ["normal", 400],
   ["bold", 700],
 ]);
-const NUMBER = /^-?(?:\d+(?:\.\d*)?|\.\d+)$/;
-
 function number(name: string, value: string): number {
-  if (!NUMBER.test(value)) {
+  const read = decimal(value);
+  if (read === undefined) {
     throw new StyleError(`Can't read ${name}: ${value}.`);
   }
-  return Number(value);
+  return read;
 }
 
 /**

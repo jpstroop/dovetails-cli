@@ -11,6 +11,7 @@ describe("cssLength", () => {
     expect(cssLength("dy", "2.5", 10)).toBe(2.5);
     expect(cssLength("dy", "-.5", 10)).toBe(-0.5);
     expect(cssLength("dy", "0.35em", 10)).toBeCloseTo(3.5);
+    expect(cssLength("dy", "5e-1em", 10)).toBe(5);
   });
 
   it("refuses anything else", () => {
