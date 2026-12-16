@@ -1,0 +1,144 @@
+import { evaluate } from "dovetail-designer/core";
+import { layoutFigure } from "dovetail-designer/core";
+import { layoutSvg } from "dovetail-designer/core";
+import { parseDocument } from "dovetail-designer/core";
+import { serializeDocument } from "dovetail-designer/core";
+import { mkdir } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { describe } from "vitest";
+import { expect } from "vitest";
+import { it } from "vitest";
+import type { Options } from "../../src/options/options.ts";
+import { deliver } from "../../src/output/deliver.ts";
+import { FileError } from "../../src/output/files.ts";
+import type { Created } from "../../src/wizard/walkWizard.ts";
+import { START } from "../support/questions.ts";
+import { questionOf } from "../support/questions.ts";
+import { scriptedTerminal } from "../support/scriptedTerminal.ts";
+import { tempFolder } from "../support/tempFolder.ts";
+
+const folder = tempFolder();
+
+const ASK: Options = { format: undefined, saveDesign: undefined, folder: undefined };
+
+function created(): Created {
+  const fitted = evaluate(START);
+  if (fitted.kind !== "fitted") {
+    throw new Error(fitted.message);
+  }
+  return { design: START, name: "Drawer", fitted };
+}
+
+describe("deliver", () => {
+  it("shows the summary, then asks for the layout's format and whether to save the design", async () => {
+    const terminal = scriptedTerminal(["", ""]);
+    await deliver(terminal, created(), ASK, folder.path());
+    const shown = terminal.transcript();
+    expect(shown.slice(0, 3)).toEqual([
+      "",
+      "Drawer",
+      "Through dovetail, 1:7 slope (8.1°), 6″ wide",
+    ]);
+    expect(shown.slice(shown.indexOf("Layout file"))).toEqual([
+      "Layout file",
+      "  1. PDF: letter pages to print at full size, as the app prints",
+      "  2. SVG: the whole drawing at full size",
+      "Choose 1 to 2 [1]: ",
+      "Save the design file too? [y/N]: ",
+      `Wrote ${join(folder.path(), "through-even-6in-layout.pdf")}`,
+    ]);
+    await expect(readdir(folder.path())).resolves.toEqual(["through-even-6in-layout.pdf"]);
+    const pdf = await readFile(join(folder.path(), "through-even-6in-layout.pdf"));
+    expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+  });
+
+  it("writes the layout as the designer's SVG, at full size in millimeters", async () => {
+    const terminal = scriptedTerminal(["2", "n"]);
+    const { fitted } = created();
+    await deliver(terminal, created(), ASK, folder.path());
+    const svg = await readFile(join(folder.path(), "through-even-6in-layout.svg"), "utf8");
+    expect(svg).toBe(layoutSvg(layoutFigure(fitted, "dimensions")));
+    const { box } = layoutFigure(fitted, "dimensions");
+    expect(svg).toContain(`width="${box.width}mm" height="${box.height}mm"`);
+    expect(svg).toContain(`viewBox="${box.x} ${box.y} ${box.width} ${box.height}"`);
+    const tailBoard = /<g class="tail-board"[^>]*><path d="([^"]+)"/.exec(svg)?.[1] ?? "";
+    const heights = [...tailBoard.matchAll(/[\d.-]+,([\d.-]+)/g)].map(([, y]) => Number(y));
+    expect(Math.max(...heights) - Math.min(...heights)).toBeCloseTo(START.width, 6);
+  });
+
+  it("takes what the options give without asking, saving the design file after the layout", async () => {
+    const terminal = scriptedTerminal([]);
+    const design = created();
+    await deliver(
+      terminal,
+      design,
+      { format: "svg", saveDesign: true, folder: undefined },
+      folder.path(),
+    );
+    expect(terminal.prompts()).toEqual([]);
+    expect(terminal.transcript().slice(-2)).toEqual([
+      `Wrote ${join(folder.path(), "through-even-6in-layout.svg")}`,
+      `Wrote ${join(folder.path(), "through-even-6in.json")}`,
+    ]);
+    const saved = await readFile(join(folder.path(), "through-even-6in.json"), "utf8");
+    expect(saved).toBe(serializeDocument(design.design));
+    expect(parseDocument(saved)).toEqual(design.design);
+  });
+
+  it("saves the design file when the answer is yes", async () => {
+    await deliver(scriptedTerminal(["svg", "y"]), created(), ASK, folder.path());
+    await expect(readdir(folder.path())).resolves.toEqual([
+      "through-even-6in-layout.svg",
+      "through-even-6in.json",
+    ]);
+  });
+
+  it("replaces a file already there only when the answer is yes", async () => {
+    const path = join(folder.path(), "through-even-6in-layout.svg");
+    await writeFile(path, "mine");
+    const kept = scriptedTerminal([""]);
+    await deliver(kept, created(), { ...ASK, format: "svg", saveDesign: false }, folder.path());
+    expect(kept.prompts()).toEqual([`${path} is already there. Replace it? [y/N]: `]);
+    expect(kept.transcript().at(-1)).toBe(`Left ${path} as it was.`);
+    await expect(readFile(path, "utf8")).resolves.toBe("mine");
+    await deliver(
+      scriptedTerminal(["y"]),
+      created(),
+      { ...ASK, format: "svg", saveDesign: false },
+      folder.path(),
+    );
+    await expect(readFile(path, "utf8")).resolves.toMatch(/^<svg /);
+  });
+
+  it("writes no design file once the layout can't be written", async () => {
+    await mkdir(join(folder.path(), "through-even-6in-layout.svg", "in-the-way"), {
+      recursive: true,
+    });
+    const terminal = scriptedTerminal(["y"]);
+    await expect(
+      deliver(terminal, created(), { ...ASK, format: "svg", saveDesign: true }, folder.path()),
+    ).rejects.toBeInstanceOf(FileError);
+    await expect(readdir(folder.path())).resolves.toEqual(["through-even-6in-layout.svg"]);
+  });
+
+  it("names the files after the design, as the app does", async () => {
+    const design = questionOf("joint", START, "Joint type", "choice").choices[1]?.choose() ?? START;
+    const fitted = evaluate(design);
+    if (fitted.kind !== "fitted") {
+      throw new Error(fitted.message);
+    }
+    await deliver(
+      scriptedTerminal([]),
+      { design, name: "Drawer", fitted },
+      { format: "pdf", saveDesign: true, folder: undefined },
+      folder.path(),
+    );
+    await expect(readdir(folder.path())).resolves.toEqual([
+      "half-blind-even-6in-layout.pdf",
+      "half-blind-even-6in.json",
+    ]);
+  });
+});
