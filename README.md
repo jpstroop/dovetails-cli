@@ -4,7 +4,7 @@
 
 Design a dovetail joint in a terminal window and get a layout to print at full size, without opening a browser.
 
-The tool asks the same questions as the New design steps of the [Dovetail Designer](https://jopast.io/dtaw/dovetails/) ("designer") wizard, in the same order and with the same suggestions. At the end it shows the size of every pin and tail and writes the layout as a PDF, printed on letter pages the way the designer prints it, or as an SVG drawing. It can also save the design as a JSON file to refine in the designer web interface.
+The tool asks the same questions as the New design wizard in the [Dovetail Designer](https://jopast.io/dtaw/dovetails/), in the same order and with the same suggestions. At the end it shows the size of every pin and tail and writes the layout as a PDF, printed on letter pages the way the designer prints it, or as an SVG drawing. It can also save the design as a JSON file to refine in the designer web interface.
 
 ## Dependencies
 
@@ -41,8 +41,6 @@ npm start -- --svg --marking ruler --save-design
 - `--marking <name>`: draw the layout with `none`, `dimensions`, `distances` or `ruler`.
 - `--out <folder>`: write the files in that folder instead.
 - `--help`: list the options.
-
-Press Ctrl-C at any time to stop.
 
 ## Outputs
 
