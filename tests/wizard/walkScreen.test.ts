@@ -23,12 +23,11 @@ function custom(): Design {
 
 describe("walkScreen", () => {
   it("asks a screen's questions under its heading, in the app's order", async () => {
-    const terminal = scriptedTerminal(Array.from({ length: 8 }, () => ""));
+    const terminal = scriptedTerminal(Array.from({ length: 7 }, () => ""));
     const design = await walkScreen(terminal, "size", START, never);
     expect(design).toBe(START);
     expect(terminal.transcript().slice(0, 2)).toEqual(["", "Step 2 of 4: Size and boards"]);
     expect(terminal.prompts()).toEqual([
-      "Choose 1 to 2 [1]: ",
       "Width [6″]: ",
       "Tail board thickness [3⁄4″]: ",
       "Tail board wood [Ash]: ",
@@ -39,25 +38,39 @@ describe("walkScreen", () => {
     expect(terminal.left()).toBe(1);
   });
 
-  it("asks the questions an answer brings, in their place", async () => {
-    const terminal = scriptedTerminal(["2", "1/4", "1/16", ""]);
+  it("asks for the units first, then the questions an answer brings, in their place", async () => {
+    const terminal = scriptedTerminal(["", "", "1/16", ""]);
     const design = await walkScreen(terminal, "joint", START, never);
+    expect(terminal.transcript()[2]).toBe("Units");
     expect(terminal.prompts()).toEqual([
+      "Choose 1 to 2 [1]: ",
       "Choose 1 to 5 [1]: ",
-      "Lap [3⁄16″]: ",
       "Proud [0″]: ",
       "Chamfer [1⁄32″]: ",
     ]);
-    expect(design.joint).toEqual({ type: "half_blind", lap: 6.35 });
+    expect(design.joint).toEqual({ type: "through" });
     expect(design.proud).toBeCloseTo(1.5875);
   });
 
+  it("asks for a half-blind joint's lap but no proud, dropping one given before", async () => {
+    const terminal = scriptedTerminal(["", "2", "1/4"]);
+    const proud: Design = { ...START, proud: 1.5875 };
+    const design = await walkScreen(terminal, "joint", proud, never);
+    expect(terminal.prompts()).toEqual([
+      "Choose 1 to 2 [1]: ",
+      "Choose 1 to 5 [1]: ",
+      "Lap [3⁄16″]: ",
+    ]);
+    expect(design.joint).toEqual({ type: "half_blind", lap: 6.35 });
+    expect(design.proud ?? 0).toBe(0);
+  });
+
   it("reads lengths in the units chosen on the screen", async () => {
-    const terminal = scriptedTerminal(["2", "150", "", "", "", "", ""]);
-    const design = await walkScreen(terminal, "size", START, never);
-    expect(terminal.prompts()[1]).toBe("Width [152.4 mm]: ");
+    const terminal = scriptedTerminal(["2", "2", "5"]);
+    const design = await walkScreen(terminal, "joint", START, never);
+    expect(terminal.prompts().at(-1)).toBe("Lap [4.8 mm]: ");
     expect(design.units).toBe("mm");
-    expect(design.width).toBe(150);
+    expect(design.joint).toEqual({ type: "half_blind", lap: 5 });
   });
 
   it("offers an action until it is turned down, asking the questions it changes", async () => {

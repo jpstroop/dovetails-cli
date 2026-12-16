@@ -9,8 +9,8 @@ const never = (): number => {
   throw new Error("Nothing should be picked at random.");
 };
 
-const JOINT = ["", ""];
-const SIZE = ["", "", "", "", "", "", ""];
+const JOINT = ["", "", ""];
+const SIZE = ["", "", "", "", "", ""];
 const LAYOUT = ["", "", "", ""];
 
 describe("walkWizard", () => {
@@ -29,6 +29,14 @@ describe("walkWizard", () => {
     expect(created.fitted.kind).toBe("fitted");
     expect(created.fitted.design.width).toBeCloseTo(START.width);
     expect(terminal.left()).toBe(0);
+  });
+
+  it("asks for the width in the units chosen on the first screen", async () => {
+    const terminal = scriptedTerminal(["2", "", "", "150", ...SIZE.slice(1), ...LAYOUT, "", ""]);
+    const created = await walkWizard(terminal, START, never);
+    expect(terminal.prompts()[JOINT.length]).toBe("Width [152.4 mm]: ");
+    expect(created.design.units).toBe("mm");
+    expect(created.design.width).toBe(150);
   });
 
   it("asks for the name, offering one from the joint, then shows the choices made", async () => {
@@ -54,9 +62,8 @@ describe("walkWizard", () => {
       ...LAYOUT,
       "Drawer",
       "3",
-      "",
       "8",
-      ...SIZE.slice(2),
+      ...SIZE.slice(1),
       ...LAYOUT,
       "",
       "",
@@ -73,17 +80,15 @@ describe("walkWizard", () => {
   it("says why a layout doesn't work and goes on only once it does", async () => {
     const terminal = scriptedTerminal([
       ...JOINT,
-      "",
       "1/2",
-      ...SIZE.slice(2),
+      ...SIZE.slice(1),
       "",
       "12",
       "",
       "",
       "2",
-      "",
       "6",
-      ...SIZE.slice(2),
+      ...SIZE.slice(1),
       "",
       "4",
       "",
