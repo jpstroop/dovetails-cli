@@ -27,7 +27,7 @@ const errorClassesOnly = {
 
 export default defineConfig(
   {
-    ignores: ["coverage", "node_modules", ".*/"],
+    ignores: ["coverage", "node_modules", "out", ".*/"],
   },
   eslint.configs.recommended,
   configs.strictTypeChecked,
