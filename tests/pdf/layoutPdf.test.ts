@@ -7,6 +7,9 @@ import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { layoutPdf } from "../../src/pdf/layoutPdf.ts";
+import { pageHeading } from "../../src/pdf/pageHeading.ts";
+import { pdfDocument } from "../../src/pdf/pdfDocument.ts";
+import { LONGEST_DESCRIPTION } from "../support/longestDescription.ts";
 import { START } from "../support/questions.ts";
 import { pageSizes } from "../support/pdfText.ts";
 import { pdfText } from "../support/pdfText.ts";
@@ -58,6 +61,32 @@ describe("layoutPdf", () => {
     expect(text).toMatch(/\/F\d+ 13 Tf/);
     expect(text.match(/\/F\d+ 8 Tf/g)?.length).toBeGreaterThanOrEqual(3);
     expect(text).toContain("72 0 0 72 0 0 cm");
+  });
+
+  it("draws every line of each page's heading, for the longest heading", async () => {
+    const fitted = evaluate(LONGEST_DESCRIPTION);
+    if (fitted.kind !== "fitted") {
+      throw new Error(fitted.message);
+    }
+    const layout = printPages(layoutFigure(fitted, "dimensions"), fitted.summary.lines, "mm");
+    const margin = CONFIG.print.margin * POINTS_PER_MM;
+    const width = CONFIG.print.area.width * POINTS_PER_MM;
+    const { document } = pdfDocument("heading");
+    const lines = layout.pages.flatMap(
+      (page) => pageHeading(document, layout, page, margin, margin, width).lines,
+    );
+    const text = pdfText(await pdfOf(fitted));
+    const drawn = (size: number): ReadonlyArray<number> =>
+      [...text.matchAll(new RegExp(`1 0 0 1 ([\\d.]+) [\\d.]+ Tm\\n/F\\d+ ${size} Tf`, "g"))].map(
+        ([, x]) => Number(x),
+      );
+    expect(drawn(13)).toHaveLength(20);
+    expect(drawn(8).toSorted()).toEqual(
+      lines
+        .filter(({ size }) => size === 8)
+        .map(({ x }) => Number(x.toFixed(6)))
+        .toSorted(),
+    );
   });
 
   it("tiles a layout too big for a page across pages, as the app prints it", async () => {
