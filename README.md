@@ -44,10 +44,10 @@ npm start -- --svg --marking ruler --save-design
 
 ## Outputs
 
-The files go in `out/` in the `dovetails-cli` folder, unless you give `--out`. They are named as the designer names them: the layout after the joint, and the design file after the design's name, such as:
+The files go in `out/` in the `dovetails-cli` folder, unless you give `--out`. The layout and the design file are both named after the design, in lowercase letters, digits and hyphens. For a design named "Half-blind, 4 tails":
 
-- `half-blind-even-6in-layout.pdf`: the layout to print, on as many letter pages as it takes. Each page has a calibration bar; if the bar doesn't measure what it says, print again at 100% ("Actual size"), not "Fit to page". When a layout takes several pages, lay each page over the next so the crosses meet, then tape them together.
-- `half-blind-even-6in-layout.svg`: the whole layout as one drawing at full size, measured in millimeters, for printing on a large sheet or opening in a drawing program.
+- `half-blind-4-tails.pdf`: the layout to print, on as many letter pages as it takes. Each page has a calibration bar; if the bar doesn't measure what it says, print again at 100% ("Actual size"), not "Fit to page". When a layout takes several pages, lay each page over the next so the crosses meet, then tape them together.
+- `half-blind-4-tails.svg`: the whole layout as one drawing at full size, measured in millimeters, for printing on a large sheet or opening in a drawing program.
 - `half-blind-4-tails.json`: the design file. Open it in the [Dovetail Designer](https://jopast.io/dtaw/dovetails/) with Open, then Open file…, to see it in 3D and change anything.
 
 If a file of the same name is already there, it asks before replacing it.
