@@ -53,10 +53,7 @@ describe("run", () => {
     const terminal = scriptedTerminal([...WIZARD, "", "", "y"]);
     await expect(run({ args: [], terminal, ...places(), random: never })).resolves.toBe(EXIT.done);
     await expect(readdir(folder.path())).resolves.toEqual(["project"]);
-    await expect(readdir(out())).resolves.toEqual([
-      "through-4-tails.json",
-      "through-even-6in-layout.pdf",
-    ]);
+    await expect(readdir(out())).resolves.toEqual(["through-4-tails.json", "through-4-tails.pdf"]);
     const saved = await readFile(join(out(), "through-4-tails.json"), "utf8");
     expect(parseDocument(saved)).toEqual(START);
   });
@@ -66,9 +63,7 @@ describe("run", () => {
     const terminal = scriptedTerminal(WIZARD);
     const args = ["--out", "layouts", "--svg", "--marking", "ruler", "--no-save-design"];
     await expect(run({ args, terminal, ...places(), random: never })).resolves.toBe(EXIT.done);
-    await expect(readdir(join(folder.path(), "layouts"))).resolves.toEqual([
-      "through-even-6in-layout.svg",
-    ]);
+    await expect(readdir(join(folder.path(), "layouts"))).resolves.toEqual(["through-4-tails.svg"]);
     await expect(readdir(folder.path())).resolves.toEqual(["layouts"]);
   });
 
@@ -119,15 +114,13 @@ describe("run", () => {
   });
 
   it("says so when a file can't be written", async () => {
-    await mkdir(join(out(), "through-even-6in-layout.svg", "in-the-way"), {
+    await mkdir(join(out(), "through-4-tails.svg", "in-the-way"), {
       recursive: true,
     });
     const terminal = scriptedTerminal([...WIZARD, "y"]);
     const args = ["--svg", "--marking", "none", "--no-save-design"];
     await expect(run({ args, terminal, ...places(), random: never })).resolves.toBe(EXIT.failed);
-    expect(terminal.transcript().at(-1)).toMatch(
-      /^Couldn't write .*through-even-6in-layout\.svg\./,
-    );
+    expect(terminal.transcript().at(-1)).toMatch(/^Couldn't write .*through-4-tails\.svg\./);
   });
 
   it("lets anything else it doesn't expect through", async () => {
