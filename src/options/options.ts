@@ -1,5 +1,6 @@
 import type { Marking } from "dovetail-designer/core";
 import { MARKINGS } from "dovetail-designer/core";
+import { CLI_CONFIG } from "../config.ts";
 
 const MARKING_NAMES = MARKINGS.join(", ");
 
@@ -41,7 +42,7 @@ export const USAGE = [
   "  --save-design     Also save the design file, which the Dovetail Designer can open.",
   "  --no-save-design  Don't save the design file.",
   `  --marking <name>  Draw the layout with this marking: ${MARKING_NAMES}.`,
-  "  --out <folder>    Write the files in this folder, instead of the one you ran it from.",
+  `  --out <folder>    Write the files in this folder, instead of the project's own ${CLI_CONFIG.outFolder}/.`,
   "  --help            Show this.",
 ].join("\n");
 

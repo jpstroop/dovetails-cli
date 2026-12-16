@@ -9,6 +9,7 @@ import { it } from "vitest";
 import { FileError } from "../../src/output/files.ts";
 import { checkFolder } from "../../src/output/files.ts";
 import { isThere } from "../../src/output/files.ts";
+import { makeFolder } from "../../src/output/files.ts";
 import { writeWhole } from "../../src/output/files.ts";
 import { tempFolder } from "../support/tempFolder.ts";
 
@@ -46,6 +47,28 @@ describe("checkFolder", () => {
     await expect(checkFolder(join(folder.path(), "a.svg"))).rejects.toThrow(
       /a\.svg isn't a folder\. \(it's a file\)/,
     );
+  });
+});
+
+describe("makeFolder", () => {
+  it("makes a folder, and leaves one already there as it is", async () => {
+    const path = join(folder.path(), "out");
+    await makeFolder(path);
+    await writeFile(join(path, "a.svg"), "mine");
+    await makeFolder(path);
+    await expect(readFile(join(path, "a.svg"), "utf8")).resolves.toBe("mine");
+  });
+
+  it("throws, leaving it as it was, when a file is there", async () => {
+    const path = join(folder.path(), "out");
+    await writeFile(path, "mine");
+    const error = await makeFolder(path).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(FileError);
+    expect(error).toHaveProperty(
+      "message",
+      expect.stringMatching(/^Couldn't make the folder .*out\./),
+    );
+    await expect(readFile(path, "utf8")).resolves.toBe("mine");
   });
 });
 

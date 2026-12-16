@@ -88,5 +88,6 @@ describe("readCommand", () => {
       expect(USAGE).toContain(option);
     });
     expect(USAGE).toContain("none, dimensions, distances, ruler");
+    expect(USAGE).toContain("instead of the project's own out/.");
   });
 });

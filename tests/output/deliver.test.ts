@@ -19,7 +19,9 @@ import { it } from "vitest";
 import type { Options } from "../../src/options/options.ts";
 import { deliver } from "../../src/output/deliver.ts";
 import { FileError } from "../../src/output/files.ts";
+import type { OutputFolder } from "../../src/output/outputFolder.ts";
 import { layoutPdf } from "../../src/pdf/layoutPdf.ts";
+import { InputEndedError } from "../../src/terminal/terminal.ts";
 import type { Created } from "../../src/wizard/walkWizard.ts";
 import { pdfDrawn } from "../support/pdfText.ts";
 import { pdfText } from "../support/pdfText.ts";
@@ -29,6 +31,10 @@ import { scriptedTerminal } from "../support/scriptedTerminal.ts";
 import { tempFolder } from "../support/tempFolder.ts";
 
 const folder = tempFolder();
+
+const into = (): OutputFolder => ({ path: folder.path(), make: false });
+
+const toMake = (): OutputFolder => ({ path: join(folder.path(), "out"), make: true });
 
 const ASK: Options = {
   format: undefined,
@@ -52,7 +58,7 @@ function given(options: Partial<Options>): Options {
 describe("deliver", () => {
   it("shows the summary, then asks for the layout's format, its marking and whether to save the design", async () => {
     const terminal = scriptedTerminal(["", "", ""]);
-    await deliver(terminal, created(), ASK, folder.path());
+    await deliver(terminal, created(), ASK, into());
     const shown = terminal.transcript();
     expect(shown.slice(0, 3)).toEqual([
       "",
@@ -81,7 +87,7 @@ describe("deliver", () => {
   it("writes the layout as the designer's SVG, at full size in millimeters", async () => {
     const terminal = scriptedTerminal(["2", "", "n"]);
     const { fitted } = created();
-    await deliver(terminal, created(), ASK, folder.path());
+    await deliver(terminal, created(), ASK, into());
     const svg = await readFile(join(folder.path(), "through-even-6in-layout.svg"), "utf8");
     expect(svg).toBe(layoutSvg(layoutFigure(fitted, "dimensions")));
     const { box } = layoutFigure(fitted, "dimensions");
@@ -99,7 +105,7 @@ describe("deliver", () => {
       terminal,
       design,
       given({ format: "svg", saveDesign: true, marking: "distances" }),
-      folder.path(),
+      into(),
     );
     expect(terminal.prompts()).toEqual([]);
     expect(terminal.transcript().slice(-2)).toEqual([
@@ -115,7 +121,7 @@ describe("deliver", () => {
   });
 
   it("saves the design file when the answer is yes", async () => {
-    await deliver(scriptedTerminal(["svg", "", "y"]), created(), ASK, folder.path());
+    await deliver(scriptedTerminal(["svg", "", "y"]), created(), ASK, into());
     await expect(readdir(folder.path())).resolves.toEqual([
       "drawer.json",
       "through-even-6in-layout.svg",
@@ -127,11 +133,11 @@ describe("deliver", () => {
     await writeFile(path, "mine");
     const kept = scriptedTerminal([""]);
     const options = given({ format: "svg", saveDesign: false, marking: "none" });
-    await deliver(kept, created(), options, folder.path());
+    await deliver(kept, created(), options, into());
     expect(kept.prompts()).toEqual([`${path} is already there. Replace it? [y/N]: `]);
     expect(kept.transcript().at(-1)).toBe(`Left ${path} as it was.`);
     await expect(readFile(path, "utf8")).resolves.toBe("mine");
-    await deliver(scriptedTerminal(["y"]), created(), options, folder.path());
+    await deliver(scriptedTerminal(["y"]), created(), options, into());
     await expect(readFile(path, "utf8")).resolves.toMatch(/^<svg /);
   });
 
@@ -141,9 +147,7 @@ describe("deliver", () => {
     });
     const terminal = scriptedTerminal(["y"]);
     const options = given({ format: "svg", saveDesign: true, marking: "ruler" });
-    await expect(deliver(terminal, created(), options, folder.path())).rejects.toBeInstanceOf(
-      FileError,
-    );
+    await expect(deliver(terminal, created(), options, into())).rejects.toBeInstanceOf(FileError);
     await expect(readdir(folder.path())).resolves.toEqual(["through-even-6in-layout.svg"]);
   });
 
@@ -157,7 +161,7 @@ describe("deliver", () => {
       scriptedTerminal([]),
       { design, name: "Drawer", fitted },
       given({ format: "pdf", saveDesign: true, marking: "dimensions" }),
-      folder.path(),
+      into(),
     );
     const title = printTitle(design);
     expect(title).toBe("half-blind-even-6in-layout");
@@ -168,8 +172,8 @@ describe("deliver", () => {
 
   it("names the design file after the design's name, as the app downloads it", async () => {
     const options = given({ format: "svg", saveDesign: true, marking: "none" });
-    await deliver(scriptedTerminal([]), created("../Chest Corners, Été"), options, folder.path());
-    await deliver(scriptedTerminal(["y"]), created("?!"), options, folder.path());
+    await deliver(scriptedTerminal([]), created("../Chest Corners, Été"), options, into());
+    await deliver(scriptedTerminal(["y"]), created("?!"), options, into());
     expect(designFileName("../Chest Corners, Été")).toBe("chest-corners-ete.json");
     await expect(readdir(folder.path())).resolves.toEqual([
       "chest-corners-ete.json",
@@ -183,7 +187,7 @@ describe("deliver", () => {
     const path = join(folder.path(), "through-even-6in-layout.svg");
     const drawn = async (answers: ReadonlyArray<string>): Promise<string> => {
       const options = given({ format: "svg", saveDesign: false });
-      await deliver(scriptedTerminal(answers), created(), options, folder.path());
+      await deliver(scriptedTerminal(answers), created(), options, into());
       return readFile(path, "utf8");
     };
     for (const [index, marking] of MARKINGS.entries()) {
@@ -202,11 +206,37 @@ describe("deliver", () => {
     for (const marking of MARKINGS) {
       const options = given({ format: "pdf", saveDesign: false, marking });
       const answers = marking === MARKINGS[0] ? [] : ["y"];
-      await deliver(scriptedTerminal(answers), created(), options, folder.path());
+      await deliver(scriptedTerminal(answers), created(), options, into());
       const pdf = await readFile(join(folder.path(), "through-even-6in-layout.pdf"));
       const figure = layoutFigure(fitted, marking);
       const printed = await layoutPdf(figure, fitted.summary.lines, "in", printTitle(START));
       expect(pdfDrawn(pdf)).toBe(pdfDrawn(printed));
     }
+  });
+
+  it("makes the folder to be made with the first file, and writes the next in it", async () => {
+    const options = given({ format: "svg", saveDesign: true, marking: "none" });
+    await deliver(scriptedTerminal([]), created(), options, toMake());
+    await expect(readdir(toMake().path)).resolves.toEqual([
+      "drawer.json",
+      "through-even-6in-layout.svg",
+    ]);
+  });
+
+  it("makes no folder when the input ends at the last question", async () => {
+    const options = given({ format: "svg", marking: "none" });
+    await expect(
+      deliver(scriptedTerminal([]), created(), options, toMake()),
+    ).rejects.toBeInstanceOf(InputEndedError);
+    await expect(readdir(folder.path())).resolves.toEqual([]);
+  });
+
+  it("makes no folder again when one it was given has gone", async () => {
+    const options = given({ format: "svg", saveDesign: false, marking: "none" });
+    const gone: OutputFolder = { path: join(folder.path(), "gone"), make: false };
+    await expect(deliver(scriptedTerminal([]), created(), options, gone)).rejects.toThrow(
+      /Couldn't write .*through-even-6in-layout\.svg\./,
+    );
+    await expect(readdir(folder.path())).resolves.toEqual([]);
   });
 });

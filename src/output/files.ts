@@ -1,3 +1,4 @@
+import { mkdir } from "node:fs/promises";
 import { rename } from "node:fs/promises";
 import { rm } from "node:fs/promises";
 import { stat } from "node:fs/promises";
@@ -40,6 +41,16 @@ export async function checkFolder(path: string): Promise<void> {
   if (!found.isDirectory()) {
     throw new FileError(`${path} isn't a folder.`, "it's a file");
   }
+}
+
+/**
+ * Makes the folder `path`, leaving one already there as it is. Throws a {@link FileError} when it
+ * can't, as when something else is there.
+ */
+export async function makeFolder(path: string): Promise<void> {
+  await mkdir(path, { recursive: true }).catch((error: unknown) => {
+    throw new FileError(`Couldn't make the folder ${path}.`, error);
+  });
 }
 
 /**
