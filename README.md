@@ -33,16 +33,17 @@ npm start
 
 It asks its questions one at a time. The answer in square brackets is the suggestion: press Enter to take it, or type your own. Lengths can be typed as `0.75`, `3/4`, `1-1/2` or `19mm`. For a list of choices, type the number of the one you want, or its name. If an answer doesn't work, it says why and asks again. If the layout can't be made to fit, it says why and asks which step to change.
 
-When the design is done, it shows the joint and a table of every pin and tail, then asks whether you want a PDF or an SVG, and whether to save the design file too.
+When the design is done, it shows the joint and a table of every pin and tail, then asks whether you want a PDF or an SVG, which marking to draw on it, from the designer's own choices (None, Dimensions, Distances from the top edge or Diagonal ruler), and whether to save the design file too.
 
 To answer some of the last questions up front, put options after `npm start --` (the `--` is needed):
 
 ```bash
-npm start -- --svg --save-design
+npm start -- --svg --marking ruler --save-design
 ```
 
 - `--pdf`: write the layout as a PDF of letter pages.
 - `--svg`: write the layout as one SVG drawing.
+- `--marking <name>`: draw the layout with `none`, `dimensions`, `distances` or `ruler`.
 - `--save-design`: also save the design file. `--no-save-design` doesn't, without asking.
 - `--out <folder>`: write the files in that folder instead.
 - `--help`: list the options.
@@ -51,11 +52,11 @@ Press Ctrl-C at any time to stop.
 
 ## The files it writes
 
-The files go in the folder you ran `npm start` from, which is the `dovetails-cli` folder unless you give `--out`. Each is named after the joint, such as:
+The files go in the folder you ran `npm start` from, which is the `dovetails-cli` folder unless you give `--out`. They are named as the designer names them: the layout after the joint, and the design file after the design's name, such as:
 
 - `half-blind-even-6in-layout.pdf`: the layout to print, on as many letter pages as it takes. Each page has a calibration bar; if the bar doesn't measure what it says, print again at 100% ("Actual size"), not "Fit to page". When a layout takes several pages, lay each page over the next so the crosses meet, then tape them together.
 - `half-blind-even-6in-layout.svg`: the whole layout as one drawing at full size, measured in millimeters, for printing on a large sheet or opening in a drawing program.
-- `half-blind-even-6in.json`: the design file. Open it in the [Dovetail Designer](https://jopast.io/dtaw/dovetails/) with Open, then Open file…, to see it in 3D and change anything.
+- `half-blind-4-tails.json`: the design file. Open it in the [Dovetail Designer](https://jopast.io/dtaw/dovetails/) with Open, then Open file…, to see it in 3D and change anything.
 
 If a file of the same name is already there, it asks before replacing it.
 

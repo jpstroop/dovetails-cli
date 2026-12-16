@@ -12,8 +12,6 @@ export const CLI_CONFIG = {
   pointsPerInch: POINTS_PER_INCH,
   pointsPerMillimeter: POINTS_PER_INCH / DESIGNER.inch,
   pointsPerPixel: 0.75,
-  /** The marking the layout is drawn with, as the designer first shows it. */
-  marking: "dimensions",
   /** Each printed page's heading. */
   heading: {
     /** The title's size and the space below it, in points. */

@@ -27,3 +27,10 @@ export function pageSizes(bytes: Uint8Array): ReadonlyArray<readonly [number, nu
     ([, width, height]) => [Number(width), Number(height)] as const,
   );
 }
+
+/** What a PDF says, as {@link pdfText} gives it, less the date and the ID it was written with. */
+export function pdfDrawn(bytes: Uint8Array): string {
+  return pdfText(bytes)
+    .replace(/\(D:\d+Z\)/g, "")
+    .replace(/\/ID \[<[\da-f]+> <[\da-f]+>\]/g, "");
+}

@@ -1,9 +1,13 @@
+import type { Marking } from "dovetail-designer/core";
+import { CONFIG } from "dovetail-designer/core";
+import { MARKINGS } from "dovetail-designer/core";
+import { MARKING_LABELS } from "dovetail-designer/core";
 import { designFileName } from "dovetail-designer/core";
 import { layoutFigure } from "dovetail-designer/core";
 import { layoutSvg } from "dovetail-designer/core";
+import { printTitle } from "dovetail-designer/core";
 import { serializeDocument } from "dovetail-designer/core";
 import { join } from "node:path";
-import { CLI_CONFIG } from "../config.ts";
 import type { LayoutFormat } from "../options/options.ts";
 import type { Options } from "../options/options.ts";
 import { layoutPdf } from "../pdf/layoutPdf.ts";
@@ -32,6 +36,25 @@ async function format(terminal: Terminal, given: LayoutFormat | undefined): Prom
   return chosen.format;
 }
 
+const MARKING_CHOICES: ReadonlyArray<{
+  readonly label: string;
+  readonly detail: undefined;
+  readonly marking: Marking;
+}> = MARKINGS.map((marking) => ({ label: MARKING_LABELS[marking], detail: undefined, marking }));
+
+async function markingOf(terminal: Terminal, given: Marking | undefined): Promise<Marking> {
+  if (given !== undefined) {
+    return given;
+  }
+  const chosen = await askChoice(
+    terminal,
+    "Marking",
+    MARKING_CHOICES,
+    (item) => item.marking === CONFIG.marking,
+  );
+  return chosen.marking;
+}
+
 async function offered(
   terminal: Terminal,
   path: string,
@@ -49,11 +72,11 @@ async function offered(
 }
 
 /**
- * Shows the joint's summary, then writes the layout in `folder` as a PDF or an SVG, and the design
- * file, which the app can open, if it is to be saved. What the options leave out is asked first,
- * then the layout is written before the design file, each whole or not at all, and a file already
- * there is replaced only when the answer is yes. Files are named after the design, as the app
- * names them.
+ * Shows the joint's summary, then writes the layout in `folder` as a PDF or an SVG, drawn with its
+ * marking, and the design file, which the app can open, if it is to be saved. What the options
+ * leave out is asked first, then the layout is written before the design file, each whole or not
+ * at all, and a file already there is replaced only when the answer is yes. Files are named as the
+ * app names them: the layout after its print title, the design file after the design's name.
  */
 export async function deliver(
   terminal: Terminal,
@@ -67,19 +90,20 @@ export async function deliver(
   });
   terminal.say("");
   const layoutFormat = await format(terminal, options.format);
+  const figure = layoutFigure(fitted, await markingOf(terminal, options.marking));
   const save = options.saveDesign ?? (await askYesNo(terminal, "Save the design file too", false));
-  const file = designFileName(design);
-  const stem = `${file.replace(/\.json$/, "")}-layout`;
-  const figure = layoutFigure(fitted, CLI_CONFIG.marking);
+  const title = printTitle(design);
   await offered(
     terminal,
-    join(folder, `${stem}.${layoutFormat}`),
+    join(folder, `${title}.${layoutFormat}`),
     (): Promise<string | Uint8Array> =>
       layoutFormat === "pdf"
-        ? layoutPdf(figure, fitted.summary.lines, fitted.design.units, stem)
+        ? layoutPdf(figure, fitted.summary.lines, fitted.design.units, title)
         : Promise.resolve(layoutSvg(figure)),
   );
   if (save) {
-    await offered(terminal, join(folder, file), () => Promise.resolve(serializeDocument(design)));
+    await offered(terminal, join(folder, designFileName(name)), () =>
+      Promise.resolve(serializeDocument(design)),
+    );
   }
 }
