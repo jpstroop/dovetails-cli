@@ -39,12 +39,12 @@ npm start -- --svg --marking ruler --save-design
 - `--svg`: write the layout as one SVG drawing.
 - `--save-design`: also save the design file. `--no-save-design` doesn't, without asking.
 - `--marking <name>`: draw the layout with `none`, `dimensions`, `distances` or `ruler`.
-- `--out <folder>`: write the files in that folder instead.
+- `--out <folder>`: write the files in that folder instead of `out/`.
 - `--help`: list the options.
 
 ## Outputs
 
-The files go in the folder you ran `npm start` from, which is the `dovetails-cli` folder unless you give `--out`. They are named as the designer names them: the layout after the joint, and the design file after the design's name, such as:
+The files go in `out/` in the `dovetails-cli` folder, unless you give `--out`. They are named as the designer names them: the layout after the joint, and the design file after the design's name, such as:
 
 - `half-blind-even-6in-layout.pdf`: the layout to print, on as many letter pages as it takes. Each page has a calibration bar; if the bar doesn't measure what it says, print again at 100% ("Actual size"), not "Fit to page". When a layout takes several pages, lay each page over the next so the crosses meet, then tape them together.
 - `half-blind-even-6in-layout.svg`: the whole layout as one drawing at full size, measured in millimeters, for printing on a large sheet or opening in a drawing program.
