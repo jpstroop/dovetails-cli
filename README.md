@@ -4,7 +4,7 @@
 
 Design a dovetail joint in a terminal window and get a layout to print at full size, without opening a browser.
 
-The tools asks the same questions as the New design steps of the [Dovetail Designer](https://jopast.io/dtaw/dovetails/) ("designer") wizard, in the same order and with the same suggestions. At the end it shows the size of every pin and tail and writes the layout as a PDF, printed on letter pages the way the designer prints it, or as an SVG drawing. It can also save the design as a JSON file to refine in the designer web interface.
+The tool asks the same questions as the New design steps of the [Dovetail Designer](https://jopast.io/dtaw/dovetails/) ("designer") wizard, in the same order and with the same suggestions. At the end it shows the size of every pin and tail and writes the layout as a PDF, printed on letter pages the way the designer prints it, or as an SVG drawing. It can also save the design as a JSON file to refine in the designer web interface.
 
 ## Dependencies
 
@@ -19,8 +19,6 @@ cd dovetails-cli
 npm install
 ```
 
-This makes a folder called `dovetails-cli` in the folder you were in, and `npm install` downloads what the tool needs into it. You only do this once.
-
 ## Use
 
 From the `dovetails-cli` folder:
@@ -29,9 +27,7 @@ From the `dovetails-cli` folder:
 npm start
 ```
 
-It asks its questions one at a time. Lengths can be typed as `0.75`, `3/4`, `1-1/2` or `19mm`. For a list of choices, type the number of the one you want, or its name. If an answer doesn't work, it says why and asks again. If the layout can't be made to fit, it says why and asks which step to change.
-
-When the design is done, it shows the joint and a table of every pin and tail, then asks whether you want a PDF or an SVG, which marking to draw on it, from the designer's own choices (None, Dimensions, Distances from the top edge or Diagonal ruler), and whether to save the design file too.
+Lengths can be typed as `0.75`, `3/4`, `1-1/2` or `19mm`.
 
 To answer some of the last questions up front, put options after `npm start --` (the `--` is needed):
 
