@@ -43,8 +43,8 @@ npm start -- --svg --marking ruler --save-design
 
 - `--pdf`: write the layout as a PDF of letter pages.
 - `--svg`: write the layout as one SVG drawing.
-- `--marking <name>`: draw the layout with `none`, `dimensions`, `distances` or `ruler`.
 - `--save-design`: also save the design file. `--no-save-design` doesn't, without asking.
+- `--marking <name>`: draw the layout with `none`, `dimensions`, `distances` or `ruler`.
 - `--out <folder>`: write the files in that folder instead.
 - `--help`: list the options.
 
