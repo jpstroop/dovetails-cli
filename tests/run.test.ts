@@ -10,6 +10,7 @@ import { USAGE } from "../src/options/options.ts";
 import { EXIT } from "../src/run.ts";
 import { run } from "../src/run.ts";
 import type { Terminal } from "../src/terminal/terminal.ts";
+import { StoppedError } from "../src/terminal/terminal.ts";
 import { START } from "./support/questions.ts";
 import { scriptedTerminal } from "./support/scriptedTerminal.ts";
 import { tempFolder } from "./support/tempFolder.ts";
@@ -80,6 +81,20 @@ describe("run", () => {
       EXIT.failed,
     );
     expect(terminal.transcript().at(-1)).toBe("The input ended before the design was finished.");
+    await expect(readdir(folder.path())).resolves.toEqual([]);
+  });
+
+  it("says it stopped, writing nothing, when stopped before the design is finished", async () => {
+    const script = scriptedTerminal(WIZARD.slice(0, 5));
+    const terminal: Terminal = {
+      ask: (prompt) =>
+        script.left() > 0 ? script.ask(prompt) : Promise.reject(new StoppedError()),
+      say: script.say,
+    };
+    await expect(run({ args: [], terminal, folder: folder.path(), random: never })).resolves.toBe(
+      EXIT.stopped,
+    );
+    expect(script.transcript().at(-1)).toBe("Stopped.");
     await expect(readdir(folder.path())).resolves.toEqual([]);
   });
 

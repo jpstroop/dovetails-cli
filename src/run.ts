@@ -9,6 +9,7 @@ import { USAGE } from "./options/options.ts";
 import { readCommand } from "./options/options.ts";
 import type { Terminal } from "./terminal/terminal.ts";
 import { InputEndedError } from "./terminal/terminal.ts";
+import { StoppedError } from "./terminal/terminal.ts";
 import { walkWizard } from "./wizard/walkWizard.ts";
 
 /** What a run of the tool works with: its arguments, the terminal, where it was run, and chance. */
@@ -21,13 +22,16 @@ export interface Run {
   readonly random: () => number;
 }
 
-/** The exit code of a run that worked, of one that couldn't finish, and of a wrong command line. */
-export const EXIT = { done: 0, failed: 1, usage: 2 } as const;
+/**
+ * The exit code of a run that worked, of one that couldn't finish, of a wrong command line, and of
+ * one stopped with Ctrl-C, as shells give it.
+ */
+export const EXIT = { done: 0, failed: 1, usage: 2, stopped: 130 } as const;
 
 /**
  * Runs the tool: reads the command line, walks through the wizard and writes the files, returning
  * the exit code. A wrong command line shows the usage; input that ends early, or a file or folder
- * that can't be written, shows why.
+ * that can't be written, shows why; stopping it says so.
  */
 export async function run({ args, terminal, folder, random }: Run): Promise<number> {
   try {
@@ -45,6 +49,10 @@ export async function run({ args, terminal, folder, random }: Run): Promise<numb
     if (error instanceof OptionsError) {
       terminal.say(`${error.message}\n\n${USAGE}`);
       return EXIT.usage;
+    }
+    if (error instanceof StoppedError) {
+      terminal.say(error.message);
+      return EXIT.stopped;
     }
     if (error instanceof InputEndedError || error instanceof FileError) {
       terminal.say(error.message);

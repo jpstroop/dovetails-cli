@@ -4,6 +4,7 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { readlineTerminal } from "../../src/terminal/readlineTerminal.ts";
 import { InputEndedError } from "../../src/terminal/terminal.ts";
+import { StoppedError } from "../../src/terminal/terminal.ts";
 
 function streams(): {
   readonly input: PassThrough;
@@ -48,6 +49,15 @@ describe("readlineTerminal", () => {
     await expect(terminal.ask("Second: ")).rejects.toBeInstanceOf(InputEndedError);
     expect(shown()).toContain("First: ");
     expect(shown()).toContain("Second: \n");
+  });
+
+  it("says it was stopped when Ctrl-C is pressed in a terminal", async () => {
+    const { input, output, shown } = streams();
+    const terminal = readlineTerminal(input, Object.assign(output, { isTTY: true }));
+    const answer = terminal.ask("Width [6″]: ");
+    input.write("\u0003");
+    await expect(answer).rejects.toBeInstanceOf(StoppedError);
+    expect(shown()).toMatch(/Width \[6″\]: .*\n$/s);
   });
 
   it("shows a line of text", () => {
