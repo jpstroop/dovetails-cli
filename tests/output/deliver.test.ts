@@ -1,7 +1,9 @@
+import { designFileName } from "dovetail-designer/core";
 import { evaluate } from "dovetail-designer/core";
 import { layoutFigure } from "dovetail-designer/core";
 import { layoutSvg } from "dovetail-designer/core";
 import { parseDocument } from "dovetail-designer/core";
+import { printTitle } from "dovetail-designer/core";
 import { serializeDocument } from "dovetail-designer/core";
 import { mkdir } from "node:fs/promises";
 import { readFile } from "node:fs/promises";
@@ -15,6 +17,7 @@ import type { Options } from "../../src/options/options.ts";
 import { deliver } from "../../src/output/deliver.ts";
 import { FileError } from "../../src/output/files.ts";
 import type { Created } from "../../src/wizard/walkWizard.ts";
+import { pdfText } from "../support/pdfText.ts";
 import { START } from "../support/questions.ts";
 import { questionOf } from "../support/questions.ts";
 import { scriptedTerminal } from "../support/scriptedTerminal.ts";
@@ -24,12 +27,12 @@ const folder = tempFolder();
 
 const ASK: Options = { format: undefined, saveDesign: undefined, folder: undefined };
 
-function created(): Created {
+function created(name = "Drawer"): Created {
   const fitted = evaluate(START);
   if (fitted.kind !== "fitted") {
     throw new Error(fitted.message);
   }
-  return { design: START, name: "Drawer", fitted };
+  return { design: START, name, fitted };
 }
 
 describe("deliver", () => {
@@ -81,9 +84,9 @@ describe("deliver", () => {
     expect(terminal.prompts()).toEqual([]);
     expect(terminal.transcript().slice(-2)).toEqual([
       `Wrote ${join(folder.path(), "through-even-6in-layout.svg")}`,
-      `Wrote ${join(folder.path(), "through-even-6in.json")}`,
+      `Wrote ${join(folder.path(), "drawer.json")}`,
     ]);
-    const saved = await readFile(join(folder.path(), "through-even-6in.json"), "utf8");
+    const saved = await readFile(join(folder.path(), "drawer.json"), "utf8");
     expect(saved).toBe(serializeDocument(design.design));
     expect(parseDocument(saved)).toEqual(design.design);
   });
@@ -91,8 +94,8 @@ describe("deliver", () => {
   it("saves the design file when the answer is yes", async () => {
     await deliver(scriptedTerminal(["svg", "y"]), created(), ASK, folder.path());
     await expect(readdir(folder.path())).resolves.toEqual([
+      "drawer.json",
       "through-even-6in-layout.svg",
-      "through-even-6in.json",
     ]);
   });
 
@@ -124,7 +127,7 @@ describe("deliver", () => {
     await expect(readdir(folder.path())).resolves.toEqual(["through-even-6in-layout.svg"]);
   });
 
-  it("names the files after the design, as the app does", async () => {
+  it("names the files as the app does, the layout after its print title", async () => {
     const design = questionOf("joint", START, "Joint type", "choice").choices[1]?.choose() ?? START;
     const fitted = evaluate(design);
     if (fitted.kind !== "fitted") {
@@ -136,9 +139,22 @@ describe("deliver", () => {
       { format: "pdf", saveDesign: true, folder: undefined },
       folder.path(),
     );
+    const title = printTitle(design);
+    expect(title).toBe("half-blind-even-6in-layout");
+    await expect(readdir(folder.path())).resolves.toEqual(["drawer.json", `${title}.pdf`]);
+    const pdf = await readFile(join(folder.path(), `${title}.pdf`));
+    expect(pdfText(pdf)).toContain(`(${title})`);
+  });
+
+  it("names the design file after the design's name, as the app downloads it", async () => {
+    const options: Options = { format: "svg", saveDesign: true, folder: undefined };
+    await deliver(scriptedTerminal([]), created("../Chest Corners, Été"), options, folder.path());
+    await deliver(scriptedTerminal(["y"]), created("?!"), options, folder.path());
+    expect(designFileName("../Chest Corners, Été")).toBe("chest-corners-ete.json");
     await expect(readdir(folder.path())).resolves.toEqual([
-      "half-blind-even-6in-layout.pdf",
-      "half-blind-even-6in.json",
+      "chest-corners-ete.json",
+      "dovetail-designer.json",
+      "through-even-6in-layout.svg",
     ]);
   });
 });

@@ -46,10 +46,10 @@ describe("run", () => {
       EXIT.done,
     );
     await expect(readdir(folder.path())).resolves.toEqual([
+      "through-4-tails.json",
       "through-even-6in-layout.pdf",
-      "through-even-6in.json",
     ]);
-    const saved = await readFile(join(folder.path(), "through-even-6in.json"), "utf8");
+    const saved = await readFile(join(folder.path(), "through-4-tails.json"), "utf8");
     expect(parseDocument(saved)).toEqual(START);
   });
 

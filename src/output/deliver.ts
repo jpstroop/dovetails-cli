@@ -1,6 +1,7 @@
 import { designFileName } from "dovetail-designer/core";
 import { layoutFigure } from "dovetail-designer/core";
 import { layoutSvg } from "dovetail-designer/core";
+import { printTitle } from "dovetail-designer/core";
 import { serializeDocument } from "dovetail-designer/core";
 import { join } from "node:path";
 import { CLI_CONFIG } from "../config.ts";
@@ -52,8 +53,8 @@ async function offered(
  * Shows the joint's summary, then writes the layout in `folder` as a PDF or an SVG, and the design
  * file, which the app can open, if it is to be saved. What the options leave out is asked first,
  * then the layout is written before the design file, each whole or not at all, and a file already
- * there is replaced only when the answer is yes. Files are named after the design, as the app
- * names them.
+ * there is replaced only when the answer is yes. Files are named as the app names them: the layout
+ * after its print title, the design file after the design's name.
  */
 export async function deliver(
   terminal: Terminal,
@@ -68,18 +69,19 @@ export async function deliver(
   terminal.say("");
   const layoutFormat = await format(terminal, options.format);
   const save = options.saveDesign ?? (await askYesNo(terminal, "Save the design file too", false));
-  const file = designFileName(design);
-  const stem = `${file.replace(/\.json$/, "")}-layout`;
+  const title = printTitle(design);
   const figure = layoutFigure(fitted, CLI_CONFIG.marking);
   await offered(
     terminal,
-    join(folder, `${stem}.${layoutFormat}`),
+    join(folder, `${title}.${layoutFormat}`),
     (): Promise<string | Uint8Array> =>
       layoutFormat === "pdf"
-        ? layoutPdf(figure, fitted.summary.lines, fitted.design.units, stem)
+        ? layoutPdf(figure, fitted.summary.lines, fitted.design.units, title)
         : Promise.resolve(layoutSvg(figure)),
   );
   if (save) {
-    await offered(terminal, join(folder, file), () => Promise.resolve(serializeDocument(design)));
+    await offered(terminal, join(folder, designFileName(name)), () =>
+      Promise.resolve(serializeDocument(design)),
+    );
   }
 }
