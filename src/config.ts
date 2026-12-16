@@ -8,6 +8,8 @@ const POINTS_PER_INCH = 72;
  * come from the designer; the heading's type sizes and gaps follow the designer's print stylesheet.
  */
 export const CLI_CONFIG = {
+  /** The folder in the project the files are written in unless `--out` says otherwise. */
+  outFolder: "out",
   /** Points in an inch, a millimeter and a CSS pixel. */
   pointsPerInch: POINTS_PER_INCH,
   pointsPerMillimeter: POINTS_PER_INCH / DESIGNER.inch,

@@ -16,7 +16,9 @@ import { askYesNo } from "../questions/askYesNo.ts";
 import type { Terminal } from "../terminal/terminal.ts";
 import type { Created } from "../wizard/walkWizard.ts";
 import { isThere } from "./files.ts";
+import { makeFolder } from "./files.ts";
 import { writeWhole } from "./files.ts";
+import type { OutputFolder } from "./outputFolder.ts";
 import { summaryText } from "./summaryText.ts";
 
 const FORMATS: ReadonlyArray<{
@@ -57,9 +59,11 @@ async function markingOf(terminal: Terminal, given: Marking | undefined): Promis
 
 async function offered(
   terminal: Terminal,
-  path: string,
+  folder: OutputFolder,
+  name: string,
   contents: () => Promise<string | Uint8Array>,
 ): Promise<void> {
+  const path = join(folder.path, name);
   const replace = (await isThere(path))
     ? await askYesNo(terminal, `${path} is already there. Replace it`, false)
     : true;
@@ -67,7 +71,11 @@ async function offered(
     terminal.say(`Left ${path} as it was.`);
     return;
   }
-  await writeWhole(path, await contents());
+  const written = await contents();
+  if (folder.make) {
+    await makeFolder(folder.path);
+  }
+  await writeWhole(path, written);
   terminal.say(`Wrote ${path}`);
 }
 
@@ -76,13 +84,14 @@ async function offered(
  * marking, and the design file, which the app can open, if it is to be saved. What the options
  * leave out is asked first, then the layout is written before the design file, each whole or not
  * at all, and a file already there is replaced only when the answer is yes. Files are named as the
- * app names them: the layout after its print title, the design file after the design's name.
+ * app names them: the layout after its print title, the design file after the design's name. A
+ * folder to be made is made only when a file is about to be written.
  */
 export async function deliver(
   terminal: Terminal,
   { design, name, fitted }: Created,
   options: Options,
-  folder: string,
+  folder: OutputFolder,
 ): Promise<void> {
   terminal.say("");
   summaryText(name, fitted).forEach((line) => {
@@ -93,16 +102,13 @@ export async function deliver(
   const figure = layoutFigure(fitted, await markingOf(terminal, options.marking));
   const save = options.saveDesign ?? (await askYesNo(terminal, "Save the design file too", false));
   const title = printTitle(design);
-  await offered(
-    terminal,
-    join(folder, `${title}.${layoutFormat}`),
-    (): Promise<string | Uint8Array> =>
-      layoutFormat === "pdf"
-        ? layoutPdf(figure, fitted.summary.lines, fitted.design.units, title)
-        : Promise.resolve(layoutSvg(figure)),
+  await offered(terminal, folder, `${title}.${layoutFormat}`, (): Promise<string | Uint8Array> =>
+    layoutFormat === "pdf"
+      ? layoutPdf(figure, fitted.summary.lines, fitted.design.units, title)
+      : Promise.resolve(layoutSvg(figure)),
   );
   if (save) {
-    await offered(terminal, join(folder, designFileName(name)), () =>
+    await offered(terminal, folder, designFileName(name), () =>
       Promise.resolve(serializeDocument(design)),
     );
   }
