@@ -1,0 +1,45 @@
+{
+  "name": "dovetails-cli",
+  "version": "0.1.0",
+  "description": "Design dovetail joints in a terminal and write a true-scale layout as SVG or PDF.",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/main.ts",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "gates": "npm run format:check && npm run lint && npm run typecheck && npm run coverage"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "dovetail-designer": "github:jpstroop/dovetail_designer#v0.13.0",
+    "dtaw-common": "github:jpstroop/dtaw-common#v0.6.0",
+    "pdfkit": "^0.21.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "@types/pdfkit": "^0.17.7",
+    "@vitest/coverage-v8": "^4.1.12",
+    "eslint": "^10.17.0",
+    "eslint-plugin-jsdoc": "^65.8.4",
+    "eslint-plugin-tsdoc": "^0.5.4",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "eslint-plugin-tsdoc": {
+      "@typescript-eslint/utils": "$typescript-eslint"
+    }
+  }
+}
