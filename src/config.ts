@@ -17,10 +17,11 @@ export const CLI_CONFIG = {
     /** The title's size and the space below it, in points. */
     titleSize: 13,
     titleGap: 2,
-    /** The size of the heading's other lines and the space below each, in points. */
+    /** The size and line height of the heading's other lines and the space below each, in points. */
     textSize: 8,
+    lineHeight: 9,
     textGap: 2,
-    /** The space between the heading's words and the calibration bar, in points. */
+    /** The space between the calibration bar and the words running beside it, in points. */
     columnGap: 12,
     /** The space between the calibration bar and its note, in points. */
     calibrationGap: 8,
