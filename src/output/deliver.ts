@@ -8,6 +8,7 @@ import { layoutSvg } from "dovetail-designer/core";
 import { printTitle } from "dovetail-designer/core";
 import { serializeDocument } from "dovetail-designer/core";
 import { join } from "node:path";
+import { parse } from "node:path";
 import type { LayoutFormat } from "../options/options.ts";
 import type { Options } from "../options/options.ts";
 import { layoutPdf } from "../pdf/layoutPdf.ts";
@@ -83,9 +84,9 @@ async function offered(
  * Shows the joint's summary, then writes the layout in `folder` as a PDF or an SVG, drawn with its
  * marking, and the design file, which the app can open, if it is to be saved. What the options
  * leave out is asked first, then the layout is written before the design file, each whole or not
- * at all, and a file already there is replaced only when the answer is yes. Files are named as the
- * app names them: the layout after its print title, the design file after the design's name. A
- * folder to be made is made only when a file is about to be written.
+ * at all, and a file already there is replaced only when the answer is yes. Both files are named
+ * after the design, as the app names its design file, and differ only in their extension. A folder
+ * to be made is made only when a file is about to be written.
  */
 export async function deliver(
   terminal: Terminal,
@@ -101,15 +102,14 @@ export async function deliver(
   const layoutFormat = await format(terminal, options.format);
   const figure = layoutFigure(fitted, await markingOf(terminal, options.marking));
   const save = options.saveDesign ?? (await askYesNo(terminal, "Save the design file too", false));
-  const title = printTitle(design);
-  await offered(terminal, folder, `${title}.${layoutFormat}`, (): Promise<string | Uint8Array> =>
+  const designFile = designFileName(name);
+  const layoutFile = `${parse(designFile).name}.${layoutFormat}`;
+  await offered(terminal, folder, layoutFile, (): Promise<string | Uint8Array> =>
     layoutFormat === "pdf"
-      ? layoutPdf(figure, fitted.summary.lines, fitted.design.units, title)
+      ? layoutPdf(figure, fitted.summary.lines, fitted.design.units, printTitle(design))
       : Promise.resolve(layoutSvg(figure)),
   );
   if (save) {
-    await offered(terminal, folder, designFileName(name), () =>
-      Promise.resolve(serializeDocument(design)),
-    );
+    await offered(terminal, folder, designFile, () => Promise.resolve(serializeDocument(design)));
   }
 }
