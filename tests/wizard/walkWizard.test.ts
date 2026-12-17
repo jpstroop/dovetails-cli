@@ -15,6 +15,8 @@ const SIZE = ["", "", "", "", "", ""];
 const LAYOUT = ["", "", "", ""];
 const FIRST = [...JOINT, ...SIZE, ...LAYOUT, "Drawer"];
 const DONE = ["", ""];
+const GRADUATED = [...JOINT, ...SIZE, "graduated", "5", "1/2", "", "", "Box"];
+const TO_SECRET_MITERED = ["2", "", "5", "", "", ""];
 
 interface Changed {
   readonly created: Created;
@@ -248,18 +250,29 @@ describe("walkWizard", () => {
     ]);
   });
 
-  it("asks for an answer that a change of joint clears", async () => {
-    const first = [...JOINT, ...SIZE, "graduated", "5", "1/2", "", "", "Box"];
-    const answers = ["2", "", "5", "", "", "", "3/8"];
-    const { created, prompts } = await changed(first, answers);
-    expect(prompts.slice(4, 7)).toEqual([
-      "Board thickness (both boards) [3⁄4″]: ",
-      "Pin width at baseline [3⁄8″]: ",
-      "Name [Box]: ",
+  it("leaves an answer that a change of joint clears to its suggestion", async () => {
+    const { created, steps, prompts } = await changed(GRADUATED, TO_SECRET_MITERED);
+    expect(steps).toEqual([
+      "Step 1 of 4: Joint",
+      "Step 2 of 4: Size and boards",
+      "Step 4 of 4: Name",
     ]);
-    const { layout } = created.design;
-    expect(layout).toMatchObject({ type: "even", tails: 5 });
-    expect(layout.type === "even" ? layout.pinWidth : undefined).toBeCloseTo(9.525);
+    expect(prompts.slice(4)).toEqual([
+      "Board thickness (both boards) [3⁄4″]: ",
+      "Name [Box]: ",
+      "Choose 1 to 5 [1]: ",
+    ]);
+    expect(created.design.layout).toEqual({ type: "even", tails: 5 });
+  });
+
+  it("doesn't ask for the layout type again once the joint is changed back", async () => {
+    const { created, steps } = await changed(GRADUATED, [
+      ...TO_SECRET_MITERED,
+      ...["", "2", "", "1", ""],
+    ]);
+    expect(steps.slice(3)).toEqual(["Step 1 of 4: Joint", "Step 4 of 4: Name"]);
+    expect(created.design.joint).toEqual({ type: "through" });
+    expect(created.design.layout).toEqual({ type: "even", tails: 5 });
   });
 
   it("doesn't ask again what was asked before an earlier change", async () => {
