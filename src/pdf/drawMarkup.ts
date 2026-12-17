@@ -18,8 +18,7 @@ export class DrawingError extends Error {
   }
 }
 
-/** A drawing's size on the page, in points. */
-export interface Extent {
+interface Extent {
   readonly width: number;
   readonly height: number;
 }
@@ -50,12 +49,10 @@ const PLACED: ReadonlyMap<string, ReadonlySet<string>> = new Map([
   ["svg", new Set(["width", "height", "viewBox"])],
   ["g", new Set(["transform"])],
   ["path", new Set(["d", "transform"])],
-  ["line", new Set(["x1", "y1", "x2", "y2"])],
-  ["rect", new Set(["x", "y", "width", "height"])],
-  ["text", new Set(["x", "y", "dy", "transform"])],
+  ["text", new Set(["dy", "transform"])],
 ]);
 
-const UNITS: ReadonlyArray<string> = ["in", "mm", "pt", "px"];
+const INCHES = "in";
 
 function read(value: string, what: string): number {
   const number = decimal(value);
@@ -63,11 +60,6 @@ function read(value: string, what: string): number {
     throw new DrawingError(`Can't read ${what}.`);
   }
   return number;
-}
-
-function numeric(element: Markup, name: string): number {
-  const value = element.attributes[name] ?? 0;
-  return typeof value === "number" ? value : read(value, `${name}="${value}" on <${element.tag}>`);
 }
 
 function checked(element: Markup): void {
@@ -161,10 +153,8 @@ function text(document: PDFKit.PDFDocument, element: Markup, paint: Paint): void
   const strokes = stroked(paint);
   document.font(fontFor(paint.fontWeight)).fontSize(paint.fontSize);
   const width = document.widthOfString(line);
-  const shift = { start: 0, middle: width / 2, end: width }[paint.textAnchor];
-  const x = numeric(element, "x") - shift;
-  const dy = cssLength("dy", String(element.attributes["dy"] ?? 0), paint.fontSize);
-  const y = numeric(element, "y") + dy;
+  const x = { start: 0, middle: -width / 2, end: -width }[paint.textAnchor];
+  const y = cssLength("dy", String(element.attributes["dy"] ?? 0), paint.fontSize);
   const options = { lineBreak: false, baseline: "alphabetic" } as const;
   if (fills) {
     document.fillColor(paint.fill, paint.fillOpacity);
@@ -204,7 +194,6 @@ function drawn(context: Context, element: Markup): void {
   checked(element);
   const { document } = context;
   const paint = painting(context, element);
-  const at = (name: string): number => numeric(element, name);
   document.save();
   transformed(document, element);
   switch (element.tag) {
@@ -216,14 +205,6 @@ function drawn(context: Context, element: Markup): void {
       shape(document, paint, () => document.path(String(path)));
       break;
     }
-    case "line":
-      shape(document, { ...paint, fill: "none" }, () =>
-        document.moveTo(at("x1"), at("y1")).lineTo(at("x2"), at("y2")),
-      );
-      break;
-    case "rect":
-      shape(document, paint, () => document.rect(at("x"), at("y"), at("width"), at("height")));
-      break;
     case "text":
       text(document, element, paint);
       break;
@@ -233,30 +214,10 @@ function drawn(context: Context, element: Markup): void {
   document.restore();
 }
 
-function points(unit: string | undefined): number {
-  switch (unit) {
-    case "in":
-      return CLI_CONFIG.pointsPerInch;
-    case "mm":
-      return CLI_CONFIG.pointsPerMillimeter;
-    case "pt":
-      return 1;
-    case undefined:
-    default:
-      return CLI_CONFIG.pointsPerPixel;
-  }
-}
-
 function size(svg: Markup, name: "width" | "height"): number {
   const value = String(svg.attributes[name]);
-  const unit = UNITS.find((item) => value.endsWith(item));
-  const number = unit === undefined ? value : value.slice(0, -unit.length);
-  return read(number, `${name}="${value}" on <svg>`) * points(unit);
-}
-
-/** The size an `<svg>` is drawn at, in points, from its width and height. */
-export function extentOf(svg: Markup): Extent {
-  return { width: size(svg, "width"), height: size(svg, "height") };
+  const number = value.endsWith(INCHES) ? value.slice(0, -INCHES.length) : "";
+  return read(number, `${name}="${value}" on <svg>`) * CLI_CONFIG.pointsPerInch;
 }
 
 function viewBox(
@@ -283,9 +244,9 @@ function viewBox(
 
 /**
  * Draws an `<svg>` element at `x`, `y` on the page, in points, at the size its width and height
- * give, its view box fitted inside as a browser fits it and anything outside it cut off, painted
- * as the stylesheet's `rules` say. Throws a {@link DrawingError} for an element or attribute it
- * can't draw.
+ * give in inches, its view box fitted inside as a browser fits it and anything outside it cut off,
+ * painted as the stylesheet's `rules` say. Throws a {@link DrawingError} for an element or
+ * attribute it can't draw.
  */
 export function drawSvg(
   document: PDFKit.PDFDocument,
@@ -298,7 +259,7 @@ export function drawSvg(
     throw new DrawingError(`Can't draw <${svg.tag}> as a drawing.`);
   }
   checked(svg);
-  const extent = extentOf(svg);
+  const extent: Extent = { width: size(svg, "width"), height: size(svg, "height") };
   const [left, top, wide, high] = viewBox(svg, extent);
   const scale = Math.min(extent.width / wide, extent.height / high);
   document.save();

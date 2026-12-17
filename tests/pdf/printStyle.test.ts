@@ -77,14 +77,11 @@ describe("declared", () => {
   });
 
   it("matches a descendant only inside an element its selector names", () => {
-    const seam = markup("line", { class: "seam" });
-    const marks = markup("g", { class: "alignment" });
-    expect(styled(seam)).toEqual([]);
-    expect(styled(seam, marks)).toEqual(["stroke-dasharray:2 2"]);
-    expect(styled(seam, marks, markup("g", {}))).toEqual(["stroke-dasharray:2 2"]);
+    const title = markup("text", { class: "mark-text" });
     const titles = markup("g", { class: "view-titles" });
-    expect(styled(markup("text", { class: "mark-text" }), titles, markup("g", {}))).toContain(
-      "font-weight:600",
-    );
+    expect(styled(title)).not.toContain("font-weight:600");
+    expect(styled(title, markup("g", {}))).not.toContain("font-weight:600");
+    expect(styled(title, titles)).toContain("font-weight:600");
+    expect(styled(title, titles, markup("g", {}))).toContain("font-weight:600");
   });
 });

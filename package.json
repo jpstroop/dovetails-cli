@@ -1,7 +1,7 @@
 {
   "name": "dovetails-cli",
   "version": "0.0.1",
-  "description": "Design dovetail joints in a terminal and write a true-scale layout as SVG or PDF.",
+  "description": "Design dovetail joints in a terminal and write the layout as SVG or PDF.",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
@@ -20,7 +20,7 @@
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.2",
-    "dovetail-designer": "github:jpstroop/dovetail_designer#v0.17.0",
+    "dovetail-designer": "github:jpstroop/dovetail_designer#v0.18.0",
     "dtaw-common": "github:jpstroop/dtaw-common#v0.7.0",
     "pdfkit": "^0.21.0"
   },
