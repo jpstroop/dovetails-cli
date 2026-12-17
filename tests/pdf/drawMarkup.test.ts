@@ -5,7 +5,6 @@ import { expect } from "vitest";
 import { it } from "vitest";
 import { DrawingError } from "../../src/pdf/drawMarkup.ts";
 import { drawSvg } from "../../src/pdf/drawMarkup.ts";
-import { extentOf } from "../../src/pdf/drawMarkup.ts";
 import { pdfDocument } from "../../src/pdf/pdfDocument.ts";
 import { readStyle } from "../../src/pdf/printStyle.ts";
 import { pdfText } from "../support/pdfText.ts";
@@ -20,7 +19,7 @@ function svg(
 ): Markup {
   return markup(
     "svg",
-    { width: "100mm", height: "50mm", viewBox: "0 0 100 50", ...attributes },
+    { width: "10in", height: "5in", viewBox: "0 0 100 50", ...attributes },
     content,
   );
 }
@@ -38,32 +37,11 @@ function drawingOf(content: ReadonlyArray<Markup>): () => Promise<string> {
   return () => drawn(svg(content));
 }
 
-describe("extentOf", () => {
-  it("gives an svg's size in points from its width and height in any unit", () => {
-    const { width, height } = extentOf(svg([], { width: "2in", height: "25.4mm" }));
-    expect(width).toBe(144);
-    expect(height).toBeCloseTo(72, 9);
-    expect(extentOf(svg([], { width: "10pt", height: "16px" }))).toEqual({ width: 10, height: 12 });
-    expect(extentOf(svg([], { width: "16", height: "1e1pt" }))).toEqual({ width: 12, height: 10 });
-  });
-
-  it("refuses a size it can't read", () => {
-    expect(() => extentOf(svg([], { width: "wide" }))).toThrow(
-      /Can't read width="wide" on <svg>\./,
-    );
-    expect(() => extentOf(markup("svg", {}))).toThrow(/Can't read width="undefined" on <svg>\./);
-    expect(() => extentOf(svg([], { width: "in" }))).toThrow(/Can't read width="in" on <svg>\./);
-    expect(() => extentOf(svg([], { width: "2 in" }))).toThrow(
-      /Can't read width="2 in" on <svg>\./,
-    );
-  });
-});
-
 describe("drawSvg", () => {
   it("draws the view box at the svg's size, at its place, cut off at its edges", async () => {
     const content = await drawn(svg([]), 36, 72);
-    expect(content).toContain("36 72 283.464567 141.732283 re\nW n");
-    expect(content).toContain("1 0 0 1 36 72 cm\n2.834646 0 0 2.834646 0 0 cm");
+    expect(content).toContain("36 72 720 360 re\nW n");
+    expect(content).toContain("1 0 0 1 36 72 cm\n7.2 0 0 7.2 0 0 cm");
   });
 
   it("fits a view box of another shape in the middle, as a browser does", async () => {
@@ -73,11 +51,23 @@ describe("drawSvg", () => {
 
   it("takes the svg's size for a view box when it has none", async () => {
     const content = await drawn(
-      markup("svg", { width: "10pt", height: "20pt" }, [
-        markup("rect", { x: 1, y: 1, width: 2, height: 2 }),
-      ]),
+      markup("svg", { width: "1in", height: ".5in" }, [markup("path", { d: "M 1,1 L 2,2" })]),
     );
-    expect(content).toContain("0 0 10 20 re\nW n\nq\n1 1 2 2 re");
+    expect(content).toContain("0 0 72 36 re\nW n\nq\n1 1 m\n2 2 l");
+  });
+
+  it("refuses a size it can't read in inches", async () => {
+    await expect(drawn(svg([], { width: "wide" }))).rejects.toThrow(
+      /Can't read width="wide" on <svg>\./,
+    );
+    await expect(drawn(svg([], { height: "25.4mm" }))).rejects.toThrow(
+      /Can't read height="25\.4mm" on <svg>\./,
+    );
+    await expect(drawn(markup("svg", {}))).rejects.toThrow(
+      /Can't read width="undefined" on <svg>\./,
+    );
+    await expect(drawn(svg([], { width: "in" }))).rejects.toThrow(DrawingError);
+    await expect(drawn(svg([], { width: "2 in" }))).rejects.toThrow(DrawingError);
   });
 
   it("refuses a view box it can't read", async () => {
@@ -133,15 +123,6 @@ describe("drawSvg", () => {
     expect(content).toMatch(/\/Gs\d+ gs/);
   });
 
-  it("draws lines without a fill, and rectangles", async () => {
-    const content = await drawingOf([
-      markup("line", { x1: 1, y1: 2, x2: 3, y2: "4", class: "ink" }),
-      markup("rect", { x: 5, y: 6, width: 7, height: 8 }),
-    ])();
-    expect(content).toMatch(/1 2 m\n3 4 l\n[\s\S]*\nS\n/);
-    expect(content).toMatch(/5 6 7 8 re\n[\s\S]*\nf\n/);
-  });
-
   it("moves, turns and scales what it draws", async () => {
     const content = await drawingOf([
       markup("g", { transform: "translate(5) rotate(90) scale(2)" }, [
@@ -170,21 +151,21 @@ describe("drawSvg", () => {
     );
   });
 
-  it("writes text at its baseline, from its anchor, moved by dy", async () => {
+  it("writes text at its baseline, from its anchor, moved down by dy", async () => {
     const content = await drawingOf([
-      markup("text", { x: 10, y: 20, "font-size": 4, dy: "0.5em" }, ["Pin"]),
-      markup("text", { x: 10, y: 20, "font-size": 4, "text-anchor": "end" }, ["Pin"]),
-      markup("text", { x: 10, y: 20, "font-size": 4, "text-anchor": "middle" }, ["Pin"]),
+      markup("text", { "font-size": 4, dy: "0.5em" }, ["Pin"]),
+      markup("text", { "font-size": 4, "text-anchor": "end" }, ["Pin"]),
+      markup("text", { "font-size": 4, "text-anchor": "middle" }, ["Pin"]),
       markup("text", { "font-size": 4 }, ["Pin"]),
     ])();
-    const places = [...content.matchAll(/1 0 0 1 ([\d.]+) ([\d.]+) Tm/g)].map(([, x, y]) => [
+    const places = [...content.matchAll(/1 0 0 1 (-?[\d.]+) ([\d.]+) Tm/g)].map(([, x, y]) => [
       Number(x),
       792 - Number(y),
     ]);
-    expect(places[0]).toEqual([10, 22]);
-    const width = 10 - (places[1]?.[0] ?? 0);
+    expect(places[0]).toEqual([0, 2]);
+    const width = -(places[1]?.[0] ?? 0);
     expect(width).toBeGreaterThan(5);
-    expect(places[2]?.[0]).toBeCloseTo(10 - width / 2, 4);
+    expect(places[2]?.[0]).toBeCloseTo(-width / 2, 4);
     expect(places[3]).toEqual([0, 0]);
   });
 
@@ -214,9 +195,6 @@ describe("drawSvg", () => {
     );
     await expect(drawingOf([markup("path", {})])()).rejects.toThrow(
       /Can't draw <path> without d\./,
-    );
-    await expect(drawingOf([markup("rect", { x: "left" })])()).rejects.toThrow(
-      /Can't read x="left" on <rect>\./,
     );
     await expect(drawingOf([markup("g", {}, ["loose"])])()).rejects.toThrow(
       /Can't draw text inside <g>\./,

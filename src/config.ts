@@ -10,10 +10,9 @@ const POINTS_PER_INCH = 72;
 export const CLI_CONFIG = {
   /** The folder in the project the files are written in unless `--out` says otherwise. */
   outFolder: "out",
-  /** Points in an inch, a millimeter and a CSS pixel. */
+  /** Points in an inch and in a millimeter. */
   pointsPerInch: POINTS_PER_INCH,
   pointsPerMillimeter: POINTS_PER_INCH / DESIGNER.inch,
-  pointsPerPixel: 0.75,
   /** The printed page's heading. */
   heading: {
     /** The title's size and the space below it, in points. */
