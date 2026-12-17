@@ -2,7 +2,6 @@ import { CONFIG } from "dovetail-designer/core";
 import { MARKINGS } from "dovetail-designer/core";
 import { MARKING_LABELS } from "dovetail-designer/core";
 import { designFileName } from "dovetail-designer/core";
-import { evaluate } from "dovetail-designer/core";
 import { layoutFigure } from "dovetail-designer/core";
 import { layoutSvg } from "dovetail-designer/core";
 import { parseDocument } from "dovetail-designer/core";
@@ -26,6 +25,7 @@ import type { Created } from "../../src/wizard/walkWizard.ts";
 import { pdfDrawn } from "../support/pdfText.ts";
 import { pdfText } from "../support/pdfText.ts";
 import { START } from "../support/questions.ts";
+import { fittedOf } from "../support/questions.ts";
 import { questionOf } from "../support/questions.ts";
 import { scriptedTerminal } from "../support/scriptedTerminal.ts";
 import { tempFolder } from "../support/tempFolder.ts";
@@ -44,11 +44,7 @@ const ASK: Options = {
 };
 
 function created(name = "Drawer"): Created {
-  const fitted = evaluate(START);
-  if (fitted.kind !== "fitted") {
-    throw new Error(fitted.message);
-  }
-  return { design: START, name, fitted };
+  return { design: START, name, fitted: fittedOf(START) };
 }
 
 function given(options: Partial<Options>): Options {
@@ -67,7 +63,7 @@ describe("deliver", () => {
     ]);
     expect(shown.slice(shown.indexOf("Layout file"))).toEqual([
       "Layout file",
-      "  1. PDF: letter pages to print at full size, as the app prints",
+      "  1. PDF: one letter page to print, shrunk if the layout doesn't fit, as the app prints",
       "  2. SVG: the whole drawing at full size",
       "Choose 1 to 2 [1]: ",
       "Marking",
@@ -167,15 +163,11 @@ describe("deliver", () => {
     await expect(readdir(folder.path())).resolves.toEqual(["drawer.svg"]);
   });
 
-  it("titles the PDF's pages with the app's print title, whatever the file is named", async () => {
+  it("titles the PDF with the app's print title, whatever the file is named", async () => {
     const design = questionOf("joint", START, "Joint type", "choice").choices[1]?.choose() ?? START;
-    const fitted = evaluate(design);
-    if (fitted.kind !== "fitted") {
-      throw new Error(fitted.message);
-    }
     await deliver(
       scriptedTerminal([]),
-      { design, name: "Drawer", fitted },
+      { design, name: "Drawer", fitted: fittedOf(design) },
       given({ format: "pdf", saveDesign: true, marking: "dimensions" }),
       into(),
     );
@@ -226,8 +218,7 @@ describe("deliver", () => {
       const answers = marking === MARKINGS[0] ? [] : ["y"];
       await deliver(scriptedTerminal(answers), created(), options, into());
       const pdf = await readFile(join(folder.path(), "drawer.pdf"));
-      const figure = layoutFigure(fitted, marking);
-      const printed = await layoutPdf(figure, fitted.summary.lines, "in", printTitle(START));
+      const printed = await layoutPdf(fitted, marking, printTitle(START));
       expect(pdfDrawn(pdf)).toBe(pdfDrawn(printed));
     }
   });

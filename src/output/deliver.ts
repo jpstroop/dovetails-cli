@@ -27,7 +27,11 @@ const FORMATS: ReadonlyArray<{
   readonly detail: string;
   readonly format: LayoutFormat;
 }> = [
-  { label: "PDF", detail: "letter pages to print at full size, as the app prints", format: "pdf" },
+  {
+    label: "PDF",
+    detail: "one letter page to print, shrunk if the layout doesn't fit, as the app prints",
+    format: "pdf",
+  },
   { label: "SVG", detail: "the whole drawing at full size", format: "svg" },
 ];
 
@@ -100,14 +104,14 @@ export async function deliver(
   });
   terminal.say("");
   const layoutFormat = await format(terminal, options.format);
-  const figure = layoutFigure(fitted, await markingOf(terminal, options.marking));
+  const marking = await markingOf(terminal, options.marking);
   const save = options.saveDesign ?? (await askYesNo(terminal, "Save the design file too", false));
   const designFile = designFileName(name);
   const layoutFile = `${parse(designFile).name}.${layoutFormat}`;
   await offered(terminal, folder, layoutFile, (): Promise<string | Uint8Array> =>
     layoutFormat === "pdf"
-      ? layoutPdf(figure, fitted.summary.lines, fitted.design.units, printTitle(design))
-      : Promise.resolve(layoutSvg(figure)),
+      ? layoutPdf(fitted, marking, printTitle(design))
+      : Promise.resolve(layoutSvg(layoutFigure(fitted, marking))),
   );
   if (save) {
     await offered(terminal, folder, designFile, () => Promise.resolve(serializeDocument(design)));

@@ -14,7 +14,7 @@ export const CLI_CONFIG = {
   pointsPerInch: POINTS_PER_INCH,
   pointsPerMillimeter: POINTS_PER_INCH / DESIGNER.inch,
   pointsPerPixel: 0.75,
-  /** Each printed page's heading. */
+  /** The printed page's heading. */
   heading: {
     /** The title's size and the space below it, in points. */
     titleSize: 13,
@@ -23,13 +23,7 @@ export const CLI_CONFIG = {
     textSize: 8,
     lineHeight: 9,
     textGap: 2,
-    /** The space between the calibration bar and the words running beside it, in points. */
-    columnGap: 12,
-    /** The space between the calibration bar and its note, in points. */
-    calibrationGap: 8,
-    /** The widest the calibration note runs, in points. */
-    noteWidth: 2.2 * POINTS_PER_INCH,
   },
-  /** The font weights of plain text, the view titles and the page titles. */
+  /** The font weights of plain text, the view titles and the page title. */
   weights: { regular: 400, semibold: 600, bold: 700 },
 } as const;

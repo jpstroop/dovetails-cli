@@ -1,10 +1,8 @@
-import type { LayoutFigure } from "dovetail-designer/core";
-import type { PrintPage } from "dovetail-designer/core";
-import type { PrintedLayout } from "dovetail-designer/core";
-import type { Units } from "dovetail-designer/core";
+import type { Fitted } from "dovetail-designer/core";
+import type { Marking } from "dovetail-designer/core";
 import { CONFIG } from "dovetail-designer/core";
 import { PRINT_STYLE } from "dovetail-designer/core";
-import { printPages } from "dovetail-designer/core";
+import { printPage } from "dovetail-designer/core";
 import { CLI_CONFIG } from "../config.ts";
 import { drawSvg } from "./drawMarkup.ts";
 import { pageHeading } from "./pageHeading.ts";
@@ -14,43 +12,37 @@ import type { StyleRule } from "./printStyle.ts";
 import { readStyle } from "./printStyle.ts";
 
 const { pointsPerMillimeter: PER_MM } = CLI_CONFIG;
-const { page: PAGE, margin: MARGIN, head: HEAD, area: AREA, colors: COLORS } = CONFIG.print;
+const { page: SHEET, margin: MARGIN, head: HEAD, area: AREA, colors: COLORS } = CONFIG.print;
 
 const RULES: ReadonlyArray<StyleRule> = readStyle(PRINT_STYLE);
 
-function printed(document: PDFKit.PDFDocument, layout: PrintedLayout, page: PrintPage): void {
-  document.addPage({ size: [PAGE.width * PER_MM, PAGE.height * PER_MM], margin: 0 });
-  const left = MARGIN * PER_MM;
-  const top = MARGIN * PER_MM;
-  const width = AREA.width * PER_MM;
-  const heading = pageHeading(document, layout, page, left, top, width);
-  document.save();
-  document.rect(left, top, width, HEAD * PER_MM).clip();
-  drawSvg(document, RULES, layout.calibration, heading.bar.x, heading.bar.y);
-  heading.lines.forEach(({ text, weight, size, x, y }) => {
-    document.font(fontFor(weight)).fontSize(size).fillColor(COLORS.ink);
-    document.text(text, x, y, { lineBreak: false });
-  });
-  document.restore();
-  drawSvg(document, RULES, page.drawing, left, top + HEAD * PER_MM);
-}
-
 /**
- * The layout as the app prints it, as a PDF: on US letter pages, each headed by the calibration bar
- * with its note and the page's words, laid out by {@link pageHeading} and cut off at the heading's
- * height as the app's are, and holding its part of the drawing at full size, `lines` describing the
- * joint and the bar in `units`. Titled `title`.
+ * The layout as the app prints it, as a PDF titled `title`: one US letter page, headed by the words
+ * describing the joint and the drawing's scale, cut off at the heading's height as the app's are,
+ * above the whole drawing. A page in landscape is turned sideways on the same portrait sheet.
  */
 export async function layoutPdf(
-  figure: LayoutFigure,
-  lines: ReadonlyArray<string>,
-  units: Units,
+  fitted: Fitted,
+  marking: Marking,
   title: string,
 ): Promise<Uint8Array> {
-  const layout = printPages(figure, lines, units);
+  const page = printPage(fitted, marking);
+  const area = AREA[page.orientation];
+  const width = area.width * PER_MM;
+  const head = HEAD * PER_MM;
   const { document, bytes } = pdfDocument(title);
-  layout.pages.forEach((page) => {
-    printed(document, layout, page);
+  document.addPage({ size: [SHEET.width * PER_MM, SHEET.height * PER_MM], margin: 0 });
+  document.translate(MARGIN * PER_MM, MARGIN * PER_MM);
+  if (page.orientation === "landscape") {
+    document.translate(head + area.height * PER_MM, 0).rotate(90);
+  }
+  document.save();
+  document.rect(0, 0, width, head).clip();
+  pageHeading(document, page, width).forEach(({ text, weight, size, y }) => {
+    document.font(fontFor(weight)).fontSize(size).fillColor(COLORS.ink);
+    document.text(text, 0, y, { lineBreak: false });
   });
+  document.restore();
+  drawSvg(document, RULES, page.drawing, 0, head);
   return bytes();
 }

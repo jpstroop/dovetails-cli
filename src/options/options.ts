@@ -4,7 +4,7 @@ import { CLI_CONFIG } from "../config.ts";
 
 const MARKING_NAMES = MARKINGS.join(", ");
 
-/** What the layout is written as: a PDF of letter pages, as the app prints it, or one SVG. */
+/** What the layout is written as: a PDF of one letter page, as the app prints it, or an SVG. */
 export type LayoutFormat = "pdf" | "svg";
 
 /** What the command line asks for; anything left out is asked at the end. */
@@ -34,11 +34,11 @@ export class OptionsError extends Error {
 export const USAGE = [
   "Usage: npm start -- [options]",
   "",
-  "Asks the New design questions of the Dovetail Designer, then writes the layout at full size.",
+  "Asks the New design questions of the Dovetail Designer, then writes the layout as a PDF or an SVG.",
   "",
   "Options:",
-  "  --pdf             Write the layout as a PDF of letter pages, as the app prints it.",
-  "  --svg             Write the layout as one SVG drawing.",
+  "  --pdf             Write the layout as a PDF of one letter page, shrunk if it doesn't fit.",
+  "  --svg             Write the layout as one SVG drawing at full size.",
   "  --save-design     Also save the design file, which the Dovetail Designer can open.",
   "  --no-save-design  Don't save the design file.",
   `  --marking <name>  Draw the layout with this marking: ${MARKING_NAMES}.`,

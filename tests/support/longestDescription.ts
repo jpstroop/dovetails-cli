@@ -2,8 +2,8 @@ import type { Design } from "dovetail-designer/core";
 import { parseDocument } from "dovetail-designer/core";
 
 /**
- * A mitered through design with every part a page heading can describe, in millimeters, which
- * prints on 20 pages: the longest heading the designer writes.
+ * A mitered through design with every part a page heading can describe, in millimeters: the longest
+ * heading the designer writes.
  */
 export const LONGEST_DESCRIPTION: Design = parseDocument(
   JSON.stringify({

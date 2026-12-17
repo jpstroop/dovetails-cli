@@ -1,17 +1,13 @@
-import { evaluate } from "dovetail-designer/core";
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
 import { summaryText } from "../../src/output/summaryText.ts";
 import { START } from "../support/questions.ts";
+import { fittedOf } from "../support/questions.ts";
 
 describe("summaryText", () => {
   it("shows the name, the joint's lines and the pin and tail table in columns", () => {
-    const fitted = evaluate(START);
-    if (fitted.kind !== "fitted") {
-      throw new Error(fitted.message);
-    }
-    expect(summaryText("Drawer", fitted)).toEqual([
+    expect(summaryText("Drawer", fittedOf(START))).toEqual([
       "Drawer",
       "Through dovetail, 1:7 slope (8.1°), 6″ wide",
       "Tail board: 3⁄4″ thick, ash",
@@ -31,11 +27,7 @@ describe("summaryText", () => {
   });
 
   it("shows lengths in the design's units", () => {
-    const fitted = evaluate({ ...START, units: "mm" });
-    if (fitted.kind !== "fitted") {
-      throw new Error(fitted.message);
-    }
-    expect(summaryText("Drawer", fitted)[6]).toBe(
+    expect(summaryText("Drawer", fittedOf({ ...START, units: "mm" }))[6]).toBe(
       "Pin 1   0 mm                  4.8 mm           2 mm",
     );
   });
