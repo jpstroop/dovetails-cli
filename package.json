@@ -20,7 +20,7 @@
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.2",
-    "dovetail-designer": "github:jpstroop/dovetail_designer#v0.18.0",
+    "dovetail-designer": "github:jpstroop/dovetail_designer#v0.19.0",
     "dtaw-common": "github:jpstroop/dtaw-common#v0.7.0",
     "pdfkit": "^0.21.0"
   },

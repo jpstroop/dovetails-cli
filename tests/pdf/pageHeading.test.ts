@@ -79,7 +79,7 @@ describe("pageHeading", () => {
       .slice(1)
       .map(({ top }, index) => Number((top - (words[index]?.top ?? 0)).toFixed(6)));
     expect(gaps).toEqual([HEADING.lineHeight, HEADING.lineHeight + HEADING.textGap]);
-    expect(words.at(-1)?.text).toBe("Scale: 1:4.27. Use the measurements, don’t trace.");
+    expect(words.at(-1)?.text).toBe("Scale: 1:4.27.");
   });
 
   it("gives full size as a ratio", () => {
