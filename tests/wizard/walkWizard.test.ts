@@ -1,6 +1,7 @@
 import { describe } from "vitest";
 import { expect } from "vitest";
 import { it } from "vitest";
+import type { Created } from "../../src/wizard/walkWizard.ts";
 import { walkWizard } from "../../src/wizard/walkWizard.ts";
 import { START } from "../support/questions.ts";
 import { scriptedTerminal } from "../support/scriptedTerminal.ts";
@@ -12,6 +13,31 @@ const never = (): number => {
 const JOINT = ["", "", ""];
 const SIZE = ["", "", "", "", "", ""];
 const LAYOUT = ["", "", "", ""];
+const FIRST = [...JOINT, ...SIZE, ...LAYOUT, "Drawer"];
+const DONE = ["", ""];
+
+interface Changed {
+  readonly created: Created;
+  /** The steps shown and the prompts asked after the first summary. */
+  readonly steps: ReadonlyArray<string>;
+  readonly prompts: ReadonlyArray<string>;
+}
+
+async function changed(
+  first: ReadonlyArray<string>,
+  answers: ReadonlyArray<string>,
+): Promise<Changed> {
+  const terminal = scriptedTerminal([...first, ...answers, ...DONE]);
+  const created = await walkWizard(terminal, START, never);
+  expect(terminal.left()).toBe(0);
+  const shown = terminal.transcript();
+  const summary = shown.findIndex((line) => line.startsWith("  1. Create design"));
+  return {
+    created,
+    steps: shown.slice(summary).filter((line) => line.startsWith("Step ")),
+    prompts: terminal.prompts().slice(first.length + 1),
+  };
+}
 
 describe("walkWizard", () => {
   it("walks through every screen in turn, offering the suggestions, then creates the design", async () => {
@@ -55,7 +81,7 @@ describe("walkWizard", () => {
     ]);
   });
 
-  it("goes back to the step behind a choice, then on from there, keeping the name", async () => {
+  it("changes the step behind a choice, then goes straight back to the last screen, keeping the name", async () => {
     const terminal = scriptedTerminal([
       ...JOINT,
       ...SIZE,
@@ -64,7 +90,6 @@ describe("walkWizard", () => {
       "3",
       "8",
       ...SIZE.slice(1),
-      ...LAYOUT,
       "",
       "",
     ]);
@@ -75,6 +100,7 @@ describe("walkWizard", () => {
       "Name [Through, 4 tails]: ",
       "Name [Drawer]: ",
     ]);
+    expect(terminal.left()).toBe(0);
   });
 
   it("says why a layout doesn't work and goes on only once it does", async () => {
@@ -87,8 +113,9 @@ describe("walkWizard", () => {
       "",
       "",
       "2",
-      "6",
+      "2",
       ...SIZE.slice(1),
+      "",
       "",
       "4",
       "",
@@ -107,8 +134,12 @@ describe("walkWizard", () => {
       "  3. Layout",
     ]);
     expect(shown[problem + 5]).toBe("Choose 1 to 3 [3]: 2");
-    expect(created.design.width).toBeCloseTo(152.4);
+    expect(shown.filter((line) => line.startsWith("This design doesn’t work yet: "))).toHaveLength(
+      2,
+    );
+    expect(created.design.width).toBeCloseTo(50.8);
     expect(created.design.layout).toEqual({ type: "even", tails: 4 });
+    expect(terminal.left()).toBe(0);
   });
 
   it("goes back to the layout by default once it doesn't work", async () => {
@@ -129,6 +160,140 @@ describe("walkWizard", () => {
     ]);
     const created = await walkWizard(terminal, START, never);
     expect(created.design.layout).toEqual({ type: "even", tails: 4 });
+    expect(terminal.left()).toBe(0);
+  });
+
+  it.each([
+    ["joint", "2", JOINT, "Step 1 of 4: Joint"],
+    ["size", "3", SIZE, "Step 2 of 4: Size and boards"],
+    ["boards", "4", SIZE, "Step 2 of 4: Size and boards"],
+    ["layout", "5", LAYOUT, "Step 3 of 4: Layout"],
+  ])("asks only that step's questions to change the %s", async (_, pick, answers, step) => {
+    const { created, steps, prompts } = await changed(FIRST, [pick, ...answers]);
+    expect(steps).toEqual([step, "Step 4 of 4: Name"]);
+    expect(prompts.slice(answers.length)).toEqual(["Name [Drawer]: ", "Choose 1 to 5 [1]: "]);
+    expect(created.design).toEqual(START);
+    expect(created.name).toBe("Drawer");
+  });
+
+  it("says why a change stops the design working, then goes back once a step fixes it", async () => {
+    const { created, steps, prompts } = await changed(FIRST, [
+      "5",
+      "",
+      "40",
+      "",
+      "",
+      "2",
+      "24",
+      ...SIZE.slice(1),
+    ]);
+    expect(steps).toEqual([
+      "Step 3 of 4: Layout",
+      "Step 2 of 4: Size and boards",
+      "Step 4 of 4: Name",
+    ]);
+    expect(prompts[LAYOUT.length]).toBe("Choose 1 to 3 [3]: ");
+    expect(created.design.layout).toEqual({ type: "even", tails: 40 });
+    expect(created.design.width).toBeCloseTo(609.6);
+    expect(created.name).toBe("Drawer");
+  });
+
+  it.each([
+    ["in", "", "Board thickness (both boards) [3⁄4″]: "],
+    ["mm", "2", "Board thickness (both boards) [19 mm]: "],
+  ])("asks only for the thickness a miter brings up, in %s", async (_, units, prompt) => {
+    const first = [units, ...FIRST.slice(1)];
+    const { created, steps, prompts } = await changed(first, ["2", "", "5", "", "", "20mm"]);
+    expect(steps).toEqual([
+      "Step 1 of 4: Joint",
+      "Step 2 of 4: Size and boards",
+      "Step 4 of 4: Name",
+    ]);
+    expect(prompts.slice(4, 6)).toEqual([prompt, "Name [Drawer]: "]);
+    expect(created.design.tailBoard.thickness).toBe(20);
+    expect(created.design.pinBoard.thickness).toBe(20);
+  });
+
+  it("asks only for what a secret mitered joint didn't ask, in both later steps", async () => {
+    const first = ["", "5", "", "", "", "", "", "", "", "5", "", "Box"];
+    const { created, steps, prompts } = await changed(first, ["2", "", "1", "", "", "", "", ""]);
+    expect(steps).toEqual([
+      "Step 1 of 4: Joint",
+      "Step 2 of 4: Size and boards",
+      "Step 3 of 4: Layout",
+      "Step 4 of 4: Name",
+    ]);
+    expect(prompts.slice(JOINT.length)).toEqual([
+      "Tail board thickness [3⁄4″]: ",
+      "Pin board thickness [3⁄4″]: ",
+      "Choose 1 to 4 [1]: ",
+      "Choose 1 to 3 [1]: ",
+      "Name [Box]: ",
+      "Choose 1 to 5 [1]: ",
+    ]);
+    expect(created.design.layout).toEqual({ type: "even", tails: 5 });
+  });
+
+  it("asks only for the custom pins and tails that a half tail brings up", async () => {
+    const first = [...JOINT, ...SIZE, "custom", ...Array.from({ length: 11 }, () => ""), "Box"];
+    const { prompts } = await changed(first, [
+      ...["2", "", "3", "", "", "half-tail", ""],
+      ...["", "3/8", "", ""],
+    ]);
+    expect(prompts.slice(6, -2)).toEqual([
+      "Board thickness (both boards) [3⁄4″]: ",
+      "Pin 1 [3⁄16″]: ",
+      "Tail 1, bottom edge [0.5]: ",
+      "Tail 5 [1]: ",
+    ]);
+  });
+
+  it("asks for an answer that a change of joint clears", async () => {
+    const first = [...JOINT, ...SIZE, "graduated", "5", "1/2", "", "", "Box"];
+    const answers = ["2", "", "5", "", "", "", "3/8"];
+    const { created, prompts } = await changed(first, answers);
+    expect(prompts.slice(4, 7)).toEqual([
+      "Board thickness (both boards) [3⁄4″]: ",
+      "Pin width at baseline [3⁄8″]: ",
+      "Name [Box]: ",
+    ]);
+    const { layout } = created.design;
+    expect(layout).toMatchObject({ type: "even", tails: 5 });
+    expect(layout.type === "even" ? layout.pinWidth : undefined).toBeCloseTo(9.525);
+  });
+
+  it("doesn't ask again what was asked before an earlier change", async () => {
+    const { steps } = await changed(FIRST, [
+      ...["2", "", "5", "", "", "", ""],
+      ...["2", "", "1", ""],
+    ]);
+    expect(steps).toEqual([
+      "Step 1 of 4: Joint",
+      "Step 2 of 4: Size and boards",
+      "Step 4 of 4: Name",
+      "Step 1 of 4: Joint",
+      "Step 4 of 4: Name",
+    ]);
+  });
+
+  it("still asks the later steps when an answer in the first pass stops the design working", async () => {
+    const terminal = scriptedTerminal([
+      ...["", "2", "1/2"],
+      ...["", "", "", "1/4", "", ""],
+      ...LAYOUT,
+      ...["1", "", "", "1/8"],
+      ...DONE,
+    ]);
+    const created = await walkWizard(terminal, START, never);
+    expect(terminal.transcript().filter((line) => /^(Step|This design)/.test(line))).toEqual([
+      "Step 1 of 4: Joint",
+      "Step 2 of 4: Size and boards",
+      "Step 3 of 4: Layout",
+      "This design doesn’t work yet: Lap (1⁄2″) must be thinner than the pin board (1⁄4″).",
+      "Step 1 of 4: Joint",
+      "Step 4 of 4: Name",
+    ]);
+    expect(created.design.joint).toEqual({ type: "half_blind", lap: 3.175 });
     expect(terminal.left()).toBe(0);
   });
 });
