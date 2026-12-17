@@ -19,7 +19,7 @@ import { fittedOf } from "../support/questions.ts";
 const POINTS_PER_MM = 72 / 25.4;
 const MARGIN = 36;
 const HEAD = 68.4;
-const SHEET = { width: 612, height: 792 };
+const SHEETS = { portrait: [612, 792], landscape: [792, 612] } as const;
 
 const HALF_BLIND: Design = {
   ...START,
@@ -36,14 +36,14 @@ async function pdfOf(design: Design, marking: Marking): Promise<Uint8Array> {
 
 const UPRIGHT = `1 0 0 1 ${MARGIN} ${MARGIN} cm\n`;
 
-const SIDEWAYS = `${UPRIGHT}1 0 0 1 540 0 cm\n0 1 -1 0 0 0 cm\n`;
-
 const CONTENTS = new RegExp(
-  `1 0 0 -1 0 ${SHEET.height} cm\\n([^]*?)q\\n0 0 (\\S+) ${HEAD} re\\nW n\\n([^]*?)\\nQ\\nq\\n` +
+  `1 0 0 -1 0 (\\S+) cm\\n([^]*?)q\\n0 0 (\\S+) ${HEAD} re\\nW n\\n([^]*?)\\nQ\\nq\\n` +
     `0 ${HEAD} (\\S+) (\\S+) re\\nW n\\n1 0 0 1 (\\S+) (\\S+) cm\\n(\\S+) 0 0 (\\S+) 0 0 cm\\n`,
 );
 
 interface Contents {
+  /** The height the page's contents are measured down from. */
+  readonly top: number;
   /** How the page's contents are placed on the sheet. */
   readonly placed: string;
   readonly headingWidth: number;
@@ -61,8 +61,9 @@ function contentsOf(pdf: Uint8Array): Contents {
   if (found === null) {
     throw new Error("The page isn't a heading above a drawing.");
   }
-  const [, placed = "", headingWidth, heading = "", width, height, x, y, across, down] = found;
+  const [, top, placed = "", headingWidth, heading = "", width, height, x, y, across, down] = found;
   return {
+    top: Number(top),
     placed,
     headingWidth: Number(headingWidth),
     heading,
@@ -77,7 +78,7 @@ function contentsOf(pdf: Uint8Array): Contents {
 describe("layoutPdf", () => {
   it("is one US letter page, titled", async () => {
     const pdf = await pdfOf(START, "dimensions");
-    expect(pageSizes(pdf)).toEqual([[SHEET.width, SHEET.height]]);
+    expect(pageSizes(pdf)).toEqual([SHEETS.portrait]);
     expect(pdfText(pdf)).toContain("(through-even-6in-layout)");
   });
 
@@ -86,15 +87,16 @@ describe("layoutPdf", () => {
       MARKINGS.map((marking) => ({ name, design, marking })),
     ),
   )(
-    "prints $name with $marking whole on one portrait sheet, inside its margins",
+    "prints $name with $marking whole and upright on one sheet, inside its margins",
     async ({ design, marking }) => {
       const pdf = await pdfOf(design, marking);
       const page = printPage(fittedOf(design), marking);
-      const landscape = page.orientation === "landscape";
-      const { placed, headingWidth, width, height, x, y, scale } = contentsOf(pdf);
-      expect(pageSizes(pdf)).toEqual([[SHEET.width, SHEET.height]]);
-      expect(placed).toBe(landscape ? SIDEWAYS : UPRIGHT);
-      const [across, down] = landscape ? [SHEET.height, SHEET.width] : [SHEET.width, SHEET.height];
+      const [across, down] = SHEETS[page.orientation];
+      const { top: sheetTop, placed, headingWidth, width, height, x, y, scale } = contentsOf(pdf);
+      expect(pageSizes(pdf)).toEqual([[across, down]]);
+      expect(pdfText(pdf)).not.toContain("/Rotate");
+      expect(sheetTop).toBe(down);
+      expect(placed).toBe(UPRIGHT);
       expect(headingWidth).toBeLessThanOrEqual(across - 2 * MARGIN);
       expect(width).toBeLessThanOrEqual(across - 2 * MARGIN);
       expect(HEAD + height).toBeLessThanOrEqual(down - 2 * MARGIN);
@@ -118,9 +120,10 @@ describe("layoutPdf", () => {
     expect(scale[0]).toBeCloseTo(POINTS_PER_MM, 3);
   });
 
-  it("turns a page in landscape sideways, with its heading across the longer side", async () => {
-    const { placed, headingWidth } = contentsOf(await pdfOf(HALF_BLIND, "ruler"));
-    expect(placed).toBe(SIDEWAYS);
+  it("gives a page in landscape a landscape sheet, with its heading across it", async () => {
+    const pdf = await pdfOf(HALF_BLIND, "ruler");
+    const { headingWidth } = contentsOf(pdf);
+    expect(pageSizes(pdf)).toEqual([SHEETS.landscape]);
     expect(headingWidth).toBeCloseTo(CONFIG.print.area.landscape.width * POINTS_PER_MM, 5);
   });
 
