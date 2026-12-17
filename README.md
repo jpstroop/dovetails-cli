@@ -46,7 +46,7 @@ npm start -- --svg --marking ruler --save-design
 
 The files go in `out/` in the `dovetails-cli` folder, unless you give `--out`. The layout and the design file are both named after the design, in lowercase letters, digits and hyphens. For a design named "Half-blind, 4 tails":
 
-- `half-blind-4-tails.pdf`: the layout to print, on one US letter page. It is at full size when it fits, otherwise shrunk to fit. The heading gives the scale as a ratio, such as 1:1.36. When the layout is shrunk, mark out from the measurements and don't trace it.
+- `half-blind-4-tails.pdf`: the layout to print, on one US letter page. It is at full size when it fits, otherwise shrunk to fit. The page is landscape when the layout prints larger that way. The heading gives the scale as a ratio, such as 1:1.36. When the layout is shrunk, mark out from the measurements and don't trace it.
 - `half-blind-4-tails.svg`: the whole layout as one drawing at full size, measured in millimeters, for printing on a large sheet or opening in a drawing program.
 - `half-blind-4-tails.json`: the design file. Open it in the [Dovetail Designer](https://jopast.io/dtaw/dovetails/) with Open, then Open file…, to see it in 3D and change anything.
 
