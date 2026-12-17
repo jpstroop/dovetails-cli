@@ -8,21 +8,44 @@ import { suggestions } from "dovetail-designer/core";
 import { askQuestion } from "../questions/askQuestion.ts";
 import type { Terminal } from "../terminal/terminal.ts";
 
-function unasked(question: Question, asked: ReadonlySet<string>): boolean {
+/** The labels of the questions asked so far. */
+export type Asked = ReadonlySet<string>;
+
+/** No questions asked yet. */
+export const NONE_ASKED: Asked = new Set();
+
+/** A screen walked through: the design its answers make, and every question asked so far. */
+export interface WalkedScreen {
+  readonly design: Design;
+  readonly asked: Asked;
+}
+
+function questionsOf(screen: WizardScreen, design: Design): ReadonlyArray<Question> {
+  return screenQuestions(screen, design, suggestions(design, evaluate(design)));
+}
+
+function isOpen(question: Question, asked: Asked): boolean {
   return !asked.has(question.label) && (question.kind !== "action" || question.enabled);
+}
+
+/**
+ * Whether a screen has a question to ask of the design that hasn't been asked. One asked before
+ * stays asked when its answer is cleared: it goes back to its suggestion.
+ */
+export function hasOpenQuestion(screen: WizardScreen, design: Design, asked: Asked): boolean {
+  return questionsOf(screen, design).some((question) => isOpen(question, asked));
 }
 
 async function walk(
   terminal: Terminal,
   screen: WizardScreen,
   design: Design,
-  asked: ReadonlySet<string>,
+  asked: Asked,
   random: () => number,
-): Promise<Design> {
-  const questions = screenQuestions(screen, design, suggestions(design, evaluate(design)));
-  const question = questions.find((item) => unasked(item, asked));
+): Promise<WalkedScreen> {
+  const question = questionsOf(screen, design).find((item) => isOpen(item, asked));
   if (question === undefined) {
-    return design;
+    return { design, asked };
   }
   const answered = await askQuestion(terminal, question, design, random);
   const now = answered.again ? asked : new Set([...asked, question.label]);
@@ -31,17 +54,19 @@ async function walk(
 
 /**
  * Walks through one of the wizard's screens under its heading, asking its questions in the app's
- * order. Each answer makes the next design, so the questions are worked out again after every
- * answer: one that comes to apply is asked in its place, and one asked already isn't asked again.
- * An action can't be done while the app disables it, and is offered until it is turned down.
+ * order, except those already in `asked`. Each answer makes the next design, so the questions are
+ * worked out again after every answer: one that comes to apply is asked in its place, and one
+ * asked already isn't asked again, even when its answer is cleared. An action can't be done while
+ * the app disables it, and is offered until it is turned down.
  */
 export async function walkScreen(
   terminal: Terminal,
   screen: WizardScreen,
   design: Design,
+  asked: Asked,
   random: () => number,
-): Promise<Design> {
+): Promise<WalkedScreen> {
   terminal.say("");
   terminal.say(screenHeading(screen));
-  return walk(terminal, screen, design, new Set(), random);
+  return walk(terminal, screen, design, asked, random);
 }
