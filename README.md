@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/jpstroop/dovetails-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/jpstroop/dovetails-cli/actions/workflows/ci.yml) [![License](https://img.shields.io/github/license/jpstroop/dovetails-cli)](LICENSE)
 
-Design a dovetail joint in a terminal window and get a layout to print at full size, without opening a browser.
+Design a dovetail joint in a terminal window and get a layout to print, without opening a browser.
 
-The tool asks the same questions as the New design wizard in the [Dovetail Designer](https://jopast.io/dtaw/dovetails/), in the same order and with the same suggestions. At the end it shows the size of every pin and tail and writes the layout as a PDF, printed on letter pages the way the designer prints it, or as an SVG drawing. It can also save the design as a JSON file to refine in the designer web interface.
+The tool asks the same questions as the New design wizard in the [Dovetail Designer](https://jopast.io/dtaw/dovetails/), in the same order and with the same suggestions. At the end it shows the size of every pin and tail and writes the layout as a PDF of one letter page, the way the designer prints it, or as an SVG drawing. It can also save the design as a JSON file to refine in the designer web interface.
 
 ## Dependencies
 
@@ -35,7 +35,7 @@ To answer some of the last questions up front, put options after `npm start --` 
 npm start -- --svg --marking ruler --save-design
 ```
 
-- `--pdf`: write the layout as a PDF of letter pages.
+- `--pdf`: write the layout as a PDF of one letter page.
 - `--svg`: write the layout as one SVG drawing.
 - `--save-design`: also save the design file. `--no-save-design` doesn't, without asking.
 - `--marking <name>`: draw the layout with `none`, `dimensions`, `distances` or `ruler`.
@@ -46,7 +46,7 @@ npm start -- --svg --marking ruler --save-design
 
 The files go in `out/` in the `dovetails-cli` folder, unless you give `--out`. The layout and the design file are both named after the design, in lowercase letters, digits and hyphens. For a design named "Half-blind, 4 tails":
 
-- `half-blind-4-tails.pdf`: the layout to print, on as many letter pages as it takes. Each page has a calibration bar; if the bar doesn't measure what it says, print again at 100% ("Actual size"), not "Fit to page". When a layout takes several pages, lay each page over the next so the crosses meet, then tape them together.
+- `half-blind-4-tails.pdf`: the layout to print, on one US letter page. It is at full size when it fits, otherwise shrunk to fit. The heading gives the scale as a ratio, such as 1:1.36. When the layout is shrunk, mark out from the measurements and don't trace it.
 - `half-blind-4-tails.svg`: the whole layout as one drawing at full size, measured in millimeters, for printing on a large sheet or opening in a drawing program.
 - `half-blind-4-tails.json`: the design file. Open it in the [Dovetail Designer](https://jopast.io/dtaw/dovetails/) with Open, then Open file…, to see it in 3D and change anything.
 
