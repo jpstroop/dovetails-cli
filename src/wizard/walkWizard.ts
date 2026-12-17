@@ -16,6 +16,7 @@ import { wizardReducer } from "dovetail-designer/core";
 import { wizardSummary } from "dovetail-designer/core";
 import { askChoice } from "../questions/askChoice.ts";
 import type { Terminal } from "../terminal/terminal.ts";
+import { otherQuestions } from "./otherQuestions.ts";
 import type { Asked } from "./walkScreen.ts";
 import { NONE_ASKED } from "./walkScreen.ts";
 import { hasOpenQuestion } from "./walkScreen.ts";
@@ -37,10 +38,14 @@ interface Progress {
   readonly asked: Asked;
 }
 
+/** A line of the summary set on a screen that asks questions. */
+type AskedLine = SummaryLine & { readonly screen: AskedScreen };
+
 interface Step {
   readonly label: string;
   readonly detail: string | undefined;
-  readonly screen: AskedScreen | undefined;
+  /** The choice to change, or undefined to create the design. */
+  readonly line: AskedLine | undefined;
 }
 
 function isAsked(screen: WizardScreen): screen is AskedScreen {
@@ -80,21 +85,22 @@ async function finish(
   terminal.say(screenHeading("name"));
   const current = await named(terminal, go(state, "name"));
   const changes = wizardSummary(current.design)
-    .filter((line): line is SummaryLine & { readonly screen: AskedScreen } => isAsked(line.screen))
-    .map(({ screen, label, text }) => ({
-      label: `Change ${label.toLowerCase()}`,
-      detail: text,
-      screen,
+    .filter((line): line is AskedLine => isAsked(line.screen))
+    .map((line) => ({
+      label: `Change ${line.label.toLowerCase()}`,
+      detail: line.text,
+      line,
     }));
   const steps: ReadonlyArray<Step> = [
-    { label: "Create design", detail: undefined, screen: undefined },
+    { label: "Create design", detail: undefined, line: undefined },
     ...changes,
   ];
-  const step = await askChoice(terminal, undefined, steps, ({ screen }) => screen === undefined);
-  if (step.screen === undefined) {
+  const { line } = await askChoice(terminal, undefined, steps, (step) => step.line === undefined);
+  if (line === undefined) {
     return { design: current.design, name: wizardName(current), fitted };
   }
-  return walk(terminal, { state: current, asked }, step.screen, NONE_ASKED, random);
+  const skipped = otherQuestions(line, current.design);
+  return walk(terminal, { state: current, asked }, line.screen, skipped, random);
 }
 
 async function walk(
@@ -127,9 +133,9 @@ async function walk(
  * Walks through the New design wizard in a terminal, from its first screen: each screen's
  * questions in turn, as the app asks them. The last screen comes only once the design works,
  * saying why not in the app's words and offering a step to change until it does. It asks for the
- * name and offers to change the step behind each of the wizard's choices before creating the
- * design. Changing a step asks its questions, then only those on other screens that haven't been
- * asked: an answer the change clears goes back to its suggestion.
+ * name and offers to change each of the wizard's choices before creating the design. Changing one
+ * asks its own questions, the size and the boards each only theirs, then only those that haven't
+ * been asked: an answer the change clears goes back to its suggestion.
  */
 export async function walkWizard(
   terminal: Terminal,

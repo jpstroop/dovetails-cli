@@ -91,7 +91,7 @@ describe("walkWizard", () => {
       "Drawer",
       "3",
       "8",
-      ...SIZE.slice(1),
+      "",
       "",
       "",
     ]);
@@ -167,8 +167,8 @@ describe("walkWizard", () => {
 
   it.each([
     ["joint", "2", JOINT, "Step 1 of 4: Joint"],
-    ["size", "3", SIZE, "Step 2 of 4: Size and boards"],
-    ["boards", "4", SIZE, "Step 2 of 4: Size and boards"],
+    ["size", "3", ["", ""], "Step 2 of 4: Size and boards"],
+    ["boards", "4", ["", "", "", ""], "Step 2 of 4: Size and boards"],
     ["layout", "5", LAYOUT, "Step 3 of 4: Layout"],
   ])("asks only that step's questions to change the %s", async (_, pick, answers, step) => {
     const { created, steps, prompts } = await changed(FIRST, [pick, ...answers]);
@@ -176,6 +176,62 @@ describe("walkWizard", () => {
     expect(prompts.slice(answers.length)).toEqual(["Name [Drawer]: ", "Choose 1 to 5 [1]: "]);
     expect(created.design).toEqual(START);
     expect(created.name).toBe("Drawer");
+  });
+
+  it("asks only for the width and slope to change the size", async () => {
+    const { created, prompts } = await changed(FIRST, ["3", "8", "1:6"]);
+    expect(prompts.slice(0, -2)).toEqual(["Width [6″]: ", "Slope [1:7]: "]);
+    expect(created.design).toEqual({ ...START, width: 203.2, slope: 6 });
+  });
+
+  it("asks only for the thicknesses and woods to change the boards", async () => {
+    const { created, prompts } = await changed(FIRST, ["4", "20mm", "oak", "21mm", "cherry"]);
+    expect(prompts.slice(0, -2)).toEqual([
+      "Tail board thickness [3⁄4″]: ",
+      "Tail board wood [Ash]: ",
+      "Pin board thickness [3⁄4″]: ",
+      "Pin board wood [Walnut]: ",
+    ]);
+    expect(created.design).toEqual({
+      ...START,
+      tailBoard: { thickness: 20, species: "oak" },
+      pinBoard: { thickness: 21, species: "cherry" },
+    });
+  });
+
+  it("still asks for each board's thickness once a miter goes, after changing the size", async () => {
+    const first = ["", "5", "", "", "", "", "", "", "", "5", "", "Box"];
+    const { prompts } = await changed(first, [
+      ...["3", "", "", ""],
+      ...["4", "", "", "", ""],
+      ...["2", "", "1", "", "", "", "", ""],
+    ]);
+    expect(prompts.slice(0, 2)).toEqual(["Width [6″]: ", "Slope [1:7]: "]);
+    expect(prompts.slice(4, 7)).toEqual([
+      "Board thickness (both boards) [3⁄4″]: ",
+      "Tail board wood [Ash]: ",
+      "Pin board wood [Walnut]: ",
+    ]);
+    expect(prompts.filter((prompt) => / board thickness /.test(prompt))).toEqual([
+      "Tail board thickness [3⁄4″]: ",
+      "Pin board thickness [3⁄4″]: ",
+    ]);
+  });
+
+  it("asks the whole step when a change of size stops the design working", async () => {
+    const first = [...JOINT, "24", ...SIZE.slice(1), "", "40", "", "", "Drawer"];
+    const { created, steps, prompts } = await changed(first, [
+      ...["3", "6", ""],
+      ...["2", "24", ...SIZE.slice(1)],
+    ]);
+    expect(steps).toEqual([
+      "Step 2 of 4: Size and boards",
+      "Step 2 of 4: Size and boards",
+      "Step 4 of 4: Name",
+    ]);
+    expect(prompts[2]).toBe("Choose 1 to 3 [3]: ");
+    expect(prompts.slice(3, -2)).toHaveLength(SIZE.length);
+    expect(created.design.width).toBeCloseTo(609.6);
   });
 
   it("says why a change stops the design working, then goes back once a step fixes it", async () => {

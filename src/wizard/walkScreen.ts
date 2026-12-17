@@ -20,7 +20,8 @@ export interface WalkedScreen {
   readonly asked: Asked;
 }
 
-function questionsOf(screen: WizardScreen, design: Design): ReadonlyArray<Question> {
+/** A screen's questions of the design as it stands, with their suggestions worked out. */
+export function questionsOf(screen: WizardScreen, design: Design): ReadonlyArray<Question> {
   return screenQuestions(screen, design, suggestions(design, evaluate(design)));
 }
 
