@@ -14,6 +14,7 @@ import { run } from "../src/run.ts";
 import type { Terminal } from "../src/terminal/terminal.ts";
 import { StoppedError } from "../src/terminal/terminal.ts";
 import { START } from "./support/questions.ts";
+import type { ScriptedTerminal } from "./support/scriptedTerminal.ts";
 import { scriptedTerminal } from "./support/scriptedTerminal.ts";
 import { tempFolder } from "./support/tempFolder.ts";
 
@@ -31,6 +32,23 @@ const never = (): number => {
 };
 
 const WIZARD = Array.from({ length: 15 }, () => "");
+
+interface Saved {
+  readonly terminal: ScriptedTerminal;
+  /** The text of the design file. */
+  readonly saved: string;
+}
+
+async function savedWith(joint: string, endPins: string): Promise<Saved> {
+  const jointToPinWidth = Array.from({ length: 10 }, () => "");
+  const terminal = scriptedTerminal(["", joint, ...jointToPinWidth, endPins, "", ""]);
+  const args = ["--svg", "--marking", "dimensions", "--save-design"];
+  await expect(run({ args, terminal, ...places(), random: never })).resolves.toBe(EXIT.done);
+  expect(terminal.left()).toBe(0);
+  const design = (await readdir(out())).filter((name) => name.endsWith(".json"));
+  expect(design).toHaveLength(1);
+  return { terminal, saved: await readFile(join(out(), ...design), "utf8") };
+}
 
 describe("run", () => {
   it("shows how to use it for --help", async () => {
@@ -56,6 +74,31 @@ describe("run", () => {
     await expect(readdir(out())).resolves.toEqual(["through-4-tails.json", "through-4-tails.pdf"]);
     const saved = await readFile(join(out(), "through-4-tails.json"), "utf8");
     expect(parseDocument(saved)).toEqual(START);
+  });
+
+  it.each([
+    { joint: "through", choice: "1", suggested: 1, endPin: "3⁄16″" },
+    { joint: "half-blind", choice: "2", suggested: 2, endPin: "3⁄8″" },
+    { joint: "mitered half-blind", choice: "4", suggested: 2, endPin: "3⁄8″" },
+  ])(
+    "suggests the end pins of a $joint joint and leaves them out of the saved design",
+    async ({ choice, suggested, endPin }) => {
+      const { terminal, saved } = await savedWith(choice, "");
+      expect(terminal.transcript()).toContain(`Choose 1 to 3 [${suggested}]: `);
+      expect(terminal.transcript()).toContainEqual(
+        expect.stringMatching(new RegExp(`^Pin 1 +0″ +${endPin} `)),
+      );
+      expect(saved).not.toContain("end_pins");
+    },
+  );
+
+  it.each([
+    { joint: "half-blind", choice: "2" },
+    { joint: "mitered half-blind", choice: "4" },
+  ])("saves half end pins when they are chosen for a $joint joint", async ({ choice }) => {
+    const { terminal, saved } = await savedWith(choice, "half");
+    expect(terminal.transcript()).toContainEqual(expect.stringMatching(/^Pin 1 +0″ +3⁄16″ /));
+    expect(saved).toContain('"end_pins": "half"');
   });
 
   it("writes the files in the folder --out names, from where it was run", async () => {
