@@ -28,14 +28,14 @@
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.12",
     "@types/pdfkit": "^0.17.7",
-    "@vitest/coverage-v8": "^4.1.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
-    "eslint-plugin-jsdoc": "^65.8.4",
+    "eslint-plugin-jsdoc": "^65.9.2",
     "eslint-plugin-tsdoc": "^0.5.4",
     "prettier": "^3.10.3",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0",
-    "vitest": "^4.1.12"
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "eslint-plugin-tsdoc": {
