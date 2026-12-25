@@ -30,7 +30,7 @@
     "@types/pdfkit": "^0.17.7",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.17.0",
-    "eslint-plugin-jsdoc": "^65.9.2",
+    "eslint-plugin-jsdoc": "^65.10.1",
     "eslint-plugin-tsdoc": "^0.5.4",
     "prettier": "^3.10.3",
     "typescript": "^6.0.3",
