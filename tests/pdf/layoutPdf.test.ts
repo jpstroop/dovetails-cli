@@ -131,8 +131,9 @@ describe("layoutPdf", () => {
     "draws every line of the longest heading, with %s",
     async (marking) => {
       const { heading, headingWidth } = contentsOf(await pdfOf(LONGEST_DESCRIPTION, marking));
+      const { document } = await pdfDocument("heading");
       const lines = pageHeading(
-        pdfDocument("heading").document,
+        document,
         printPage(fittedOf(LONGEST_DESCRIPTION), marking),
         headingWidth,
       );
