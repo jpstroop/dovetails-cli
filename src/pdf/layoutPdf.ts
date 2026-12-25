@@ -30,7 +30,7 @@ export async function layoutPdf(
   const page = printPage(fitted, marking);
   const width = AREA[page.orientation].width * PER_MM;
   const head = HEAD * PER_MM;
-  const { document, bytes } = await pdfDocument(title);
+  const { document, bytes } = pdfDocument(title);
   document.addPage({
     size: [SHEET.width * PER_MM, SHEET.height * PER_MM],
     layout: page.orientation,

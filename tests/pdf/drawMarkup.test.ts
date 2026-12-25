@@ -25,7 +25,7 @@ function svg(
 }
 
 async function drawn(drawing: Markup, x = 0, y = 0): Promise<string> {
-  const { document, bytes } = await pdfDocument("drawing");
+  const { document, bytes } = pdfDocument("drawing");
   document.addPage({ size: [612, 792], margin: 0 });
   drawSvg(document, RULES, drawing, x, y);
   const text = pdfText(await bytes());

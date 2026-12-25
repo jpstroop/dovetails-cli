@@ -24,11 +24,10 @@ interface Headed {
   readonly lines: ReadonlyArray<HeadingLine>;
 }
 
-async function headed(design: Design, marking: Marking): Promise<Headed> {
+function headed(design: Design, marking: Marking): Headed {
   const page = printPage(fittedOf(design), marking);
   const width = CONFIG.print.area[page.orientation].width * PER_MM;
-  const { document } = await pdfDocument("heading");
-  return { page, width, lines: pageHeading(document, page, width) };
+  return { page, width, lines: pageHeading(pdfDocument("heading").document, page, width) };
 }
 
 describe("pageHeading", () => {
@@ -37,8 +36,8 @@ describe("pageHeading", () => {
     { marking: "ruler", orientation: "landscape" },
   ] as const)(
     "shows every word of the longest heading, in order, within its height and width, $orientation",
-    async ({ marking, orientation }) => {
-      const { page, width, lines } = await headed(LONGEST_DESCRIPTION, marking);
+    ({ marking, orientation }) => {
+      const { page, width, lines } = headed(LONGEST_DESCRIPTION, marking);
       expect(page.orientation).toBe(orientation);
       expect(lines.map(({ text }) => text).join(" ")).toBe(
         [page.title, page.about, page.scaleNote].join(" "),
@@ -51,17 +50,17 @@ describe("pageHeading", () => {
     },
   );
 
-  it("runs the words across the full width before starting another line", async () => {
-    const { width, lines } = await headed(LONGEST_DESCRIPTION, "dimensions");
+  it("runs the words across the full width before starting another line", () => {
+    const { width, lines } = headed(LONGEST_DESCRIPTION, "dimensions");
     const [, first, second] = lines;
-    const { document } = await pdfDocument("heading");
+    const { document } = pdfDocument("heading");
     document.font("Inter 400").fontSize(HEADING.textSize);
     const next = second?.text.split(" ")[0] ?? "";
     expect(document.widthOfString(`${first?.text ?? ""} ${next}`)).toBeGreaterThan(width);
   });
 
-  it("sets the title on top, then the description and the scale, a line height apart", async () => {
-    const { page, lines } = await headed(LONGEST_DESCRIPTION, "dimensions");
+  it("sets the title on top, then the description and the scale, a line height apart", () => {
+    const { page, lines } = headed(LONGEST_DESCRIPTION, "dimensions");
     const [title, ...words] = lines;
     expect(title).toMatchObject({
       text: page.title,
@@ -83,8 +82,7 @@ describe("pageHeading", () => {
     expect(words.at(-1)?.text).toBe("Scale: 1:4.27.");
   });
 
-  it("gives full size as a ratio", async () => {
-    const { lines } = await headed(START, "dimensions");
-    expect(lines.at(-1)?.text).toBe("Scale: 1:1.");
+  it("gives full size as a ratio", () => {
+    expect(headed(START, "dimensions").lines.at(-1)?.text).toBe("Scale: 1:1.");
   });
 });

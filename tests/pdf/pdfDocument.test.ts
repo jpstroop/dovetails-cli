@@ -43,7 +43,7 @@ describe("fontFor", () => {
 
 describe("pdfDocument", () => {
   it("makes a titled PDF of the pages added, with Inter in each weight", async () => {
-    const { document, bytes } = await pdfDocument("through-even-6in-layout");
+    const { document, bytes } = pdfDocument("through-even-6in-layout");
     document.addPage({ size: [612, 792], margin: 0 });
     [400, 600, 700].forEach((weight) => {
       document.font(fontFor(weight)).text("3⁄4″", 72, 72);
@@ -57,7 +57,7 @@ describe("pdfDocument", () => {
   });
 
   it("embeds the outlines of the letters used, in each weight", async () => {
-    const { document, bytes } = await pdfDocument("letters");
+    const { document, bytes } = pdfDocument("letters");
     document.addPage({ size: [612, 792], margin: 0 });
     [400, 600, 700].forEach((weight) => {
       document.font(fontFor(weight)).text("I", 72, 72);
