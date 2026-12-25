@@ -1,0 +1,15 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      version-updates:
+        applies-to: version-updates
+        patterns: ["*"]
+    ignore:
+      - dependency-name: dovetail-designer
+      - dependency-name: dtaw-common
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
