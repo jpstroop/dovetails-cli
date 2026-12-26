@@ -14,7 +14,7 @@ describe("askNumber", () => {
   it("shows the value in the design's units and takes the answer typed", async () => {
     const terminal = scriptedTerminal(["8"]);
     const design = await askNumber(terminal, questionOf("size", START, "Width", "number"), START);
-    expect(terminal.prompts()).toEqual(["Width [6″]: "]);
+    expect(terminal.prompts()).toEqual(['Width [6"]: ']);
     expect(design.width).toBeCloseTo(203.2);
   });
 
@@ -24,6 +24,15 @@ describe("askNumber", () => {
     expect((await askNumber(scriptedTerminal(["7 1/2"]), width, START)).width).toBeCloseTo(190.5);
     expect((await askNumber(scriptedTerminal(["200mm"]), width, START)).width).toBeCloseTo(200);
     expect((await askNumber(scriptedTerminal(["150"]), width, metric)).width).toBeCloseTo(150);
+  });
+
+  it("shows a length as it is typed, so that typing what it shows answers the same", async () => {
+    const wide = { ...START, width: 38.1 };
+    const question = questionOf("size", wide, "Width", "number");
+    const terminal = scriptedTerminal(['1 1/2"']);
+    const design = await askNumber(terminal, question, wide);
+    expect(terminal.prompts()).toEqual(['Width [1 1/2"]: ']);
+    expect(design.width).toBeCloseTo(38.1);
   });
 
   it("leaves the design as it is for Enter", async () => {
@@ -45,7 +54,7 @@ describe("askNumber", () => {
     const terminal = scriptedTerminal([""]);
     const question = questionOf("size", START, "Tail board thickness", "number");
     const design = await askNumber(terminal, question, START);
-    expect(terminal.prompts()).toEqual(["Tail board thickness [3⁄4″]: "]);
+    expect(terminal.prompts()).toEqual(['Tail board thickness [3/4"]: ']);
     expect(design.tailBoard.thickness).toBeUndefined();
   });
 
