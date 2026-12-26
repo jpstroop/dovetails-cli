@@ -65,8 +65,9 @@ function wrapped(
 }
 
 /**
- * Lays out the printed page's heading `width` points wide, as the app's print does: its title, then
- * the lines describing the joint and the scale, each below the last, measured in the PDF's fonts.
+ * Lays out the printed page's heading `width` points wide, as the app's print does: a space, its
+ * title, then the lines describing the joint and the scale, each below the last, measured in the
+ * PDF's fonts.
  */
 export function pageHeading(
   document: PDFKit.PDFDocument,
@@ -95,6 +96,6 @@ export function pageHeading(
       const placed = wrapped(document, paragraph, next, width);
       return { lines: [...lines, ...placed.lines], next: placed.next };
     },
-    { lines: [], next: 0 },
+    { lines: [], next: HEADING.spaceAbove },
   ).lines;
 }

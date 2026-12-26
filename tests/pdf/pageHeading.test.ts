@@ -59,12 +59,20 @@ describe("pageHeading", () => {
     expect(document.widthOfString(`${first?.text ?? ""} ${next}`)).toBeGreaterThan(width);
   });
 
+  it.each(["dimensions", "ruler"] as const)(
+    "leaves a quarter inch above the title, with %s",
+    (marking) => {
+      const [title] = headed(LONGEST_DESCRIPTION, marking).lines;
+      expect(title?.top).toBe(CLI_CONFIG.pointsPerInch / 4);
+    },
+  );
+
   it("sets the title on top, then the description and the scale, a line height apart", () => {
     const { page, lines } = headed(LONGEST_DESCRIPTION, "dimensions");
     const [title, ...words] = lines;
     expect(title).toMatchObject({
       text: page.title,
-      top: 0,
+      top: HEADING.spaceAbove,
       size: HEADING.titleSize,
       weight: WEIGHTS.bold,
     });
@@ -74,7 +82,10 @@ describe("pageHeading", () => {
       expect(height).toBe(HEADING.lineHeight);
       expect(y).toBeLessThan(top);
     });
-    expect(words[0]?.top).toBeCloseTo((title?.height ?? 0) + HEADING.titleGap, 9);
+    expect(words[0]?.top).toBeCloseTo(
+      HEADING.spaceAbove + (title?.height ?? 0) + HEADING.titleGap,
+      9,
+    );
     const gaps = words
       .slice(1)
       .map(({ top }, index) => Number((top - (words[index]?.top ?? 0)).toFixed(6)));

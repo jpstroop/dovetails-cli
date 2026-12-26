@@ -30,10 +30,10 @@ describe("walkScreen", () => {
     expect(design).toBe(START);
     expect(terminal.transcript().slice(0, 2)).toEqual(["", "Step 2 of 4: Size and boards"]);
     expect(terminal.prompts()).toEqual([
-      "Width [6″]: ",
-      "Tail board thickness [3⁄4″]: ",
+      'Width [6"]: ',
+      'Tail board thickness [3/4"]: ',
       "Tail board wood [Ash]: ",
-      "Pin board thickness [3⁄4″]: ",
+      'Pin board thickness [3/4"]: ',
       "Pin board wood [Walnut]: ",
       "Slope [1:7]: ",
     ]);
@@ -47,8 +47,8 @@ describe("walkScreen", () => {
     expect(terminal.prompts()).toEqual([
       "Choose 1 to 2 [1]: ",
       "Choose 1 to 5 [1]: ",
-      "Proud [0″]: ",
-      "Chamfer [1⁄32″]: ",
+      'Proud [0"]: ',
+      'Chamfer [1/32"]: ',
     ]);
     expect(design.joint).toEqual({ type: "through" });
     expect(design.proud).toBeCloseTo(1.5875);
@@ -61,7 +61,7 @@ describe("walkScreen", () => {
     expect(terminal.prompts()).toEqual([
       "Choose 1 to 2 [1]: ",
       "Choose 1 to 5 [1]: ",
-      "Lap [3⁄16″]: ",
+      'Lap [3/16"]: ',
     ]);
     expect(design.joint).toEqual({ type: "half_blind", lap: 6.35 });
     expect(design.proud ?? 0).toBe(0);
@@ -84,8 +84,8 @@ describe("walkScreen", () => {
     const { design: added } = await walkScreen(terminal, "layout", design, NONE_ASKED, () => 0);
     expect(terminal.prompts().slice(1 + pins + tails)).toEqual([
       "Add a tail? [y/N]: ",
-      "Pin 5 [3⁄8″]: ",
-      "Pin 6, top edge [3⁄16″]: ",
+      'Pin 5 [3/8"]: ',
+      'Pin 6, top edge [3/16"]: ',
       "Tail 5 [1]: ",
       "Add a tail? [y/N]: ",
       "Remove a tail? [y/N]: ",

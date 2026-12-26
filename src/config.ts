@@ -15,6 +15,8 @@ export const CLI_CONFIG = {
   pointsPerMillimeter: POINTS_PER_INCH / DESIGNER.inch,
   /** The printed page's heading. */
   heading: {
+    /** The space above the title, in points: 1⁄4″. */
+    spaceAbove: POINTS_PER_INCH / 4,
     /** The title's size and the space below it, in points. */
     titleSize: 13,
     titleGap: 2,

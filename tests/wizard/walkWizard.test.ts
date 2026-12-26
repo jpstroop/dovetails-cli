@@ -180,16 +180,16 @@ describe("walkWizard", () => {
 
   it("asks only for the width and slope to change the size", async () => {
     const { created, prompts } = await changed(FIRST, ["3", "8", "1:6"]);
-    expect(prompts.slice(0, -2)).toEqual(["Width [6″]: ", "Slope [1:7]: "]);
+    expect(prompts.slice(0, -2)).toEqual(['Width [6"]: ', "Slope [1:7]: "]);
     expect(created.design).toEqual({ ...START, width: 203.2, slope: 6 });
   });
 
   it("asks only for the thicknesses and woods to change the boards", async () => {
     const { created, prompts } = await changed(FIRST, ["4", "20mm", "oak", "21mm", "cherry"]);
     expect(prompts.slice(0, -2)).toEqual([
-      "Tail board thickness [3⁄4″]: ",
+      'Tail board thickness [3/4"]: ',
       "Tail board wood [Ash]: ",
-      "Pin board thickness [3⁄4″]: ",
+      'Pin board thickness [3/4"]: ',
       "Pin board wood [Walnut]: ",
     ]);
     expect(created.design).toEqual({
@@ -206,15 +206,15 @@ describe("walkWizard", () => {
       ...["4", "", "", "", ""],
       ...["2", "", "1", "", "", "", "", ""],
     ]);
-    expect(prompts.slice(0, 2)).toEqual(["Width [6″]: ", "Slope [1:7]: "]);
+    expect(prompts.slice(0, 2)).toEqual(['Width [6"]: ', "Slope [1:7]: "]);
     expect(prompts.slice(4, 7)).toEqual([
-      "Board thickness (both boards) [3⁄4″]: ",
+      'Board thickness (both boards) [3/4"]: ',
       "Tail board wood [Ash]: ",
       "Pin board wood [Walnut]: ",
     ]);
     expect(prompts.filter((prompt) => / board thickness /.test(prompt))).toEqual([
-      "Tail board thickness [3⁄4″]: ",
-      "Pin board thickness [3⁄4″]: ",
+      'Tail board thickness [3/4"]: ',
+      'Pin board thickness [3/4"]: ',
     ]);
   });
 
@@ -257,7 +257,7 @@ describe("walkWizard", () => {
   });
 
   it.each([
-    ["in", "", "Board thickness (both boards) [3⁄4″]: "],
+    ["in", "", 'Board thickness (both boards) [3/4"]: '],
     ["mm", "2", "Board thickness (both boards) [19 mm]: "],
   ])("asks only for the thickness a miter brings up, in %s", async (_, units, prompt) => {
     const first = [units, ...FIRST.slice(1)];
@@ -282,8 +282,8 @@ describe("walkWizard", () => {
       "Step 4 of 4: Name",
     ]);
     expect(prompts.slice(JOINT.length)).toEqual([
-      "Tail board thickness [3⁄4″]: ",
-      "Pin board thickness [3⁄4″]: ",
+      'Tail board thickness [3/4"]: ',
+      'Pin board thickness [3/4"]: ',
       "Choose 1 to 4 [1]: ",
       "Choose 1 to 3 [1]: ",
       "Name [Box]: ",
@@ -299,8 +299,8 @@ describe("walkWizard", () => {
       ...["", "3/8", "", ""],
     ]);
     expect(prompts.slice(6, -2)).toEqual([
-      "Board thickness (both boards) [3⁄4″]: ",
-      "Pin 1 [3⁄16″]: ",
+      'Board thickness (both boards) [3/4"]: ',
+      'Pin 1 [3/16"]: ',
       "Tail 1, bottom edge [0.5]: ",
       "Tail 5 [1]: ",
     ]);
@@ -314,7 +314,7 @@ describe("walkWizard", () => {
       "Step 4 of 4: Name",
     ]);
     expect(prompts.slice(4)).toEqual([
-      "Board thickness (both boards) [3⁄4″]: ",
+      'Board thickness (both boards) [3/4"]: ',
       "Name [Box]: ",
       "Choose 1 to 5 [1]: ",
     ]);
